@@ -5,12 +5,12 @@
 #authArea{display:flex;align-items:center;gap:10px}
 .auth-button{border:0;border-radius:9px;padding:10px 15px;background:#c9ed82;color:#173b2b;font-weight:800;font-size:12px;cursor:pointer}
 .auth-button.ghost{background:#eef3ef;color:#365b47}
-.account-name{font-size:12px;font-weight:800;color:#dff2e7;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-name{font-size:12px;font-weight:800;color:#234634;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .auth-modal{position:fixed;inset:0;z-index:1000;background:#07150fc9;display:grid;place-items:center;padding:20px}
 .auth-modal[hidden]{display:none}
 .auth-dialog{position:relative;width:min(100%,440px);background:#fff;border-radius:18px;padding:32px;box-shadow:0 24px 90px #0005}
 .auth-dialog h2{font:800 25px Manrope,sans-serif;margin:10px 0 22px;color:#183c2d}
-.auth-dialog form{display:grid;gap:14px}
+.auth-dialog form{display:grid;gap:14px}.auth-dialog [hidden]{display:none!important}
 .auth-dialog label{display:grid;gap:7px;font-size:12px;font-weight:700;color:#41564a}
 .auth-dialog .field{width:100%;border:1px solid #dce7df;border-radius:9px;padding:12px;font:14px "DM Sans",sans-serif}
 .auth-dialog .btn-green{width:100%;justify-content:center}
