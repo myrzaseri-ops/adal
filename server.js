@@ -83,7 +83,7 @@ app.post('/api/adal/execute',auth,executeCodeLimit,async(req,res)=>{
   });
   if(!runResponse.ok)throw new Error('Сыртқы компилятор сұрауды қабылдамады ('+runResponse.status+').');
   const result=await runResponse.json();
-  res.json({language,compiler:compiler.name,version:compiler.version||'',exitCode:result.status??null,stdout:result.program_output||'',stderr:result.program_error||'',compileOutput:result.compiler_output||'',compileError:result.compiler_error||'',signal:result.signal||null});
+  res.json({language,compiler:compiler.name,version:compiler.version||'',exitCode:result.status??null,stdout:String(result.program_output||'').slice(0,10000),stderr:String(result.program_error||'').slice(0,10000),compileOutput:String(result.compiler_output||'').slice(0,10000),compileError:String(result.compiler_error||'').slice(0,10000),signal:result.signal||null});
  }catch(e){
   console.error('ADAL code execution:',e.message);
   const timeout=e.name==='TimeoutError';
