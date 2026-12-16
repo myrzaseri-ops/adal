@@ -1,15 +1,63 @@
 
 const $=s=>document.querySelector(s);
 const view=$("#view"),crumb=$("#crumbTitle"),toast=$("#toast");
-const DEFAULT_NAME="Сері";
-let studentName=DEFAULT_NAME;
-try{studentName=localStorage.getItem("adal_profile_name")||DEFAULT_NAME}catch{}
+const API_BASE="https://adal-3767.onrender.com";
+let currentUser=null;
+let authToken="";
+try{authToken=localStorage.getItem("adal_auth_token")||""}catch{}
+async function api(path,options={}){
+ const headers={"Content-Type":"application/json",...(options.headers||{})};
+ if(authToken)headers.Authorization="Bearer "+authToken;
+ const response=await fetch(API_BASE+path,{...options,headers});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||"Сервермен байланыс болмады.");
+ return data;
+}
+function setSession(token,user){
+ authToken=token;currentUser=user;
+ try{localStorage.setItem("adal_auth_token",token)}catch{}
+ updateAuthUI();render();
+}
+function clearSession(){
+ authToken="";currentUser=null;
+ try{localStorage.removeItem("adal_auth_token")}catch{}
+ updateAuthUI();render();
+}
+function updateAuthUI(){
+ const area=$("#authArea");
+ if(!area)return;
+ area.innerHTML=currentUser
+  ? '<span class="account-name">'+esc(currentUser.name)+'</span><button class="auth-button ghost" id="logoutBtn">Шығу</button>'
+  : '<button class="auth-button" id="loginBtn">Кіру / Тіркелу</button>';
+ $("#logoutBtn")?.addEventListener("click",clearSession);
+ $("#loginBtn")?.addEventListener("click",()=>openAuth("login"));
+ const mini=document.querySelector(".mini-user");
+ if(mini)mini.innerHTML='<div class="avatar">'+(currentUser?esc(currentUser.name.slice(0,1).toUpperCase()):'A')+'</div><div><b>'+esc(currentUser?currentUser.name:"Қонақ")+'</b><small>'+(currentUser?(currentUser.role==="teacher"?"Мұғалім":"Оқушы"):"Жүйеге кірмеген")+'</small></div>';
+}
+function openAuth(mode="login"){
+ const modal=$("#authModal");if(!modal)return;
+ modal.hidden=false;$("#authTitle").textContent=mode==="register"?"ADAL жүйесінде тіркелу":"Аккаунтқа кіру";
+ $("#authSubmit").textContent=mode==="register"?"Тіркелу":"Кіру";
+ $("#authFullNameWrap").hidden=mode!=="register";
+ $("#authSwitch").textContent=mode==="register"?"Аккаунтым бар — кіру":"Аккаунтым жоқ — тіркелу";
+ $("#authForm").dataset.mode=mode;$("#authError").textContent="";
+}
+function closeAuth(){$("#authModal").hidden=true}
+async function restoreSession(){
+ if(!authToken){updateAuthUI();return}
+ try{const result=await api("/api/auth/me");currentUser=result.user;updateAuthUI();render()}
+ catch{try{localStorage.removeItem("adal_auth_token")}catch{}authToken="";currentUser=null;updateAuthUI();render()}
+}
 const esc=s=>String(s??"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
 const names={home:"Басты бет",tasks:"Тапсырмалар",submissions:"Менің жұмыстарым",assessment:"Әділ бағалау",teacher:"Тексеру панелі",profile:"Профиль атауы",guide:"Жүйе туралы"};
 const languages=["Python","C","C++","C#","Java","HTML","CSS","JavaScript","TypeScript"];
 function notify(t){toast.textContent=t;toast.classList.add("show");setTimeout(()=>toast.classList.remove("show"),2200)}
 function head(t,s){return '<div class="page-head"><div><div class="eyebrow">ADAL · ӘДІЛ БАҒАЛАУ</div><h1>'+t+'</h1><p>'+s+'</p></div></div>'}
-function home(){return '<section class="home-name"><h1>'+esc(studentName)+'</h1></section>'}
+function home(){
+ return currentUser
+  ? '<section class="home-name"><h1>'+esc(currentUser.name)+'</h1></section>'
+  : '<section class="home-name guest-home"><h1>ADAL жүйесіне кіріңіз</h1><p>Тіркелгеннен немесе аккаунтыңызға кіргеннен кейін басты бетте өз есіміңіз көрсетіледі.</p><button class="btn-green" id="homeLogin">Кіру / Тіркелу</button></section>';
+}
 const taskLibrary={
 Python:[["Айнымалылар және есептеу","Екі санды енгізіп, қосындысы мен көбейтіндісін шығар.","Базалық"],["Жұп және тақ сандар","1-ден N-ге дейінгі жұп және тақ сандар санын есепте.","Базалық"],["Баға есептеу","Оқушының 5 бағасының орташа мәнін есептеп, деңгейін анықта.","Орташа"],["Санды кері жазу","Бүтін санның цифрларын кері ретпен шығар.","Орташа"],["Қайталанатын элементтер","Тізімдегі қайталанатын элементтерді анықта.","Күрделі"],["Сөз жиілігі","Мәтіндегі әр сөздің кездесу санын сөздік арқылы есепте.","Күрделі"],["Функция құру","Екі санның үлкенін қайтаратын функция жаз.","Базалық"],["Файлмен жұмыс","Мәтіндік файлдан сандарды оқып, қосындысын тап.","Күрделі"]],
 C:[["Айнымалы және printf","Екі бүтін санның қосындысын экранға шығар.","Базалық"],["Шартты оператор","Санның оң, теріс немесе нөл екенін анықта.","Базалық"],["Цикл","1-ден N-ге дейінгі сандар қосындысын есепте.","Орташа"],["Массив","10 элементтің ең үлкенін тап.","Орташа"],["Функция","Екі санның максимумын қайтаратын функция жаз.","Орташа"],["Көрсеткіш","Массив элементтерін көрсеткіш арқылы аралап шық.","Күрделі"],["Жолдар","Жолдағы дауысты әріптер санын есепте.","Күрделі"],["Файл","Файлға бірнеше сан жазып, қайта оқы.","Күрделі"]],
@@ -65,16 +113,37 @@ function assessment(){
 }
 function teacher(){return head("Тексеру панелі","Тек осы браузерде сақталған жұмыстар көрсетіледі.")+submissions().replace(head("Менің жұмыстарым","Осы браузерде сақталған тапсырмаларың."),"")}
 function profile(){
- return head("Профиль атауы","Басты бетте көрсетілетін есімді өзгерту.")+
- '<section class="panel profile-edit"><label>Есімің<input id="profileName" class="field" maxlength="60" value="'+esc(studentName)+'"></label><button id="saveProfile" class="btn-green">Есімді сақтау</button><p class="honest-note">Нақты тіркелу жүйесі әлі қосылмаған. Есім тек осы браузерде сақталады.</p></section>';
+ return head("Аккаунт","Тіркелу және кіру деректері серверде сақталады.")+
+ (currentUser?'<section class="panel profile-edit"><div class="eyebrow">ЖҮЙЕГЕ КІРГЕН ПАЙДАЛАНУШЫ</div><h2>'+esc(currentUser.name)+'</h2><p>'+esc(currentUser.email)+'</p><p class="tag">'+(currentUser.role==="teacher"?"Мұғалім":"Оқушы")+'</p><button id="profileLogout" class="btn-outline">Аккаунттан шығу</button></section>'
+ :'<section class="panel profile-edit"><p>Аккаунтыңызға кіріңіз немесе жаңа оқушы ретінде тіркеліңіз.</p><button id="profileLogin" class="btn-green">Кіру / Тіркелу</button></section>');
 }
-function guide(){return head("Жүйе туралы","ADAL — оқушының білімін дәлелдер арқылы әділ бағалауға арналған платформа.")+'<div class="two-col"><section class="panel"><h3>Осы нұсқада бар</h3><p>67 тапсырма, 9 тіл, үш деңгей, жұмыс мәтінін сақтау және бағалау қағидалары.</p></section><section class="panel"><h3>Әзірге іске қосылмаған</h3><p>Нақты тіркелу, серверге жіберу, кодты орындау, код тарихы, жасырын тесттер және автоматты ЖИ анықтау.</p></section></div><section class="panel mt"><p>ЖИ қолданылғанын 100% сенімді анықтайтын әдіс жоқ. ADAL оқушының түсінігін бірнеше дәлелмен бағалауға көмектеседі.</p></section>'}
+function guide(){return head("Жүйе туралы","ADAL — оқушының білімін дәлелдер арқылы әділ бағалауға арналған платформа.")+'<div class="two-col"><section class="panel"><h3>Қосылған мүмкіндіктер</h3><p>Нақты оқушы аккаунтын тіркеу, email және пароль арқылы кіру, серверден пайдаланушы атын алу.</p></section><section class="panel"><h3>Әзірге шектеулі</h3><p>Тапсырмалар тізімі осы таныстырылымда берілген. Кодты серверде орындау, жасырын тесттер және автоматты ЖИ анықтау іске қосылмаған.</p></section></div><section class="panel mt"><p>ЖИ қолданылғанын 100% сенімді анықтайтын әдіс жоқ. ADAL оқушының түсінігін бірнеше дәлелмен бағалауға көмектеседі.</p></section>'}
 function render(){
  let page=location.hash.replace("#","")||"home";if(!names[page])page="home";
  crumb.textContent=names[page];document.querySelectorAll(".nav a").forEach(a=>a.classList.toggle("active",a.dataset.page===page));
  const pages={home,tasks,submissions,assessment,teacher,profile,guide};view.innerHTML=pages[page]();
  $("#sidebar").classList.remove("open");
  if(page==="tasks")bindTasks();
- if(page==="profile")$("#saveProfile").onclick=()=>{const v=$("#profileName").value.trim();if(!v){notify("Есім бос болмауы керек");return}studentName=v;try{localStorage.setItem("adal_profile_name",v)}catch{}render();notify("Есім сақталды")};
+ if(page==="home")$("#homeLogin")?.addEventListener("click",()=>openAuth("login"));
+ if(page==="profile"){
+  $("#profileLogin")?.addEventListener("click",()=>openAuth("login"));
+  $("#profileLogout")?.addEventListener("click",clearSession);
+ }
 }
-window.addEventListener("hashchange",render);$("#mobileMenu").onclick=()=>$("#sidebar").classList.toggle("open");render();
+$("#authClose").addEventListener("click",closeAuth);
+$("#authSwitch").addEventListener("click",()=>openAuth($("#authForm").dataset.mode==="register"?"login":"register"));
+$("#authModal").addEventListener("click",e=>{if(e.target.id==="authModal")closeAuth()});
+$("#authForm").addEventListener("submit",async e=>{
+ e.preventDefault();const mode=$("#authForm").dataset.mode;
+ const fullName=$("#authFullName").value.trim(),email=$("#authEmail").value.trim(),password=$("#authPassword").value;
+ $("#authSubmit").disabled=true;$("#authError").textContent="Өтінім өңделуде…";
+ try{
+  if(mode==="register"){
+   await api("/api/auth/register",{method:"POST",body:JSON.stringify({fullName,email,password,role:"student"})});
+  }
+  const result=await api("/api/auth/login",{method:"POST",body:JSON.stringify({email,password})});
+  setSession(result.token,result.user);closeAuth();notify("Қош келдіңіз, "+result.user.name+"!");
+ }catch(error){$("#authError").textContent=error.message}
+ finally{$("#authSubmit").disabled=false}
+});
+window.addEventListener("hashchange",render);$("#mobileMenu").onclick=()=>$("#sidebar").classList.toggle("open");render();restoreSession();
