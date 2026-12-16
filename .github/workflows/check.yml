@@ -31,3 +31,19 @@ jobs:
           grep -q 'runTask' /tmp/adal-app.js
           curl --fail --silent --show-error --retry 3 --retry-delay 5 --retry-connrefused https://adal-3767.onrender.com/api/adal/runtimes -o /tmp/adal-runtimes.json
           node -e "const x=require('/tmp/adal-runtimes.json'); if(!x.runtimes.some(r=>r.language==='Python'&&r.available)) process.exit(1); console.log('Wandbox runtime metadata OK')"
+          node --input-type=module <<'NODE'
+          const list = await (await fetch('https://wandbox.org/api/list.json')).json();
+          const py = list.find(x => x.language === 'Python');
+          if (!py) throw new Error('Python compiler missing');
+          const response = await fetch('https://wandbox.org/api/compile.json', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({compiler: py.name, code: 'print("ADAL_RUN_OK")'})
+          });
+          if (!response.ok) throw new Error('Compiler HTTP ' + response.status);
+          const result = await response.json();
+          if (String(result.status) !== '0' || !String(result.program_output || '').includes('ADAL_RUN_OK')) {
+            throw new Error(result.compiler_error || result.program_error || 'Python smoke execution failed');
+          }
+          console.log('Wandbox Python execution OK');
+          NODE
