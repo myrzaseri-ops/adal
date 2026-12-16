@@ -1,6 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const path = require('path');
+const fs = require('fs');
 const helmet = require('helmet');
 const cors = require('cors');
 const rateLimit = require('express-rate-limit');
@@ -183,4 +184,14 @@ app.patch('/api/submissions/:id/grade', auth, teacherOnly, async (req, res) => {
 });
 
 app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
-app.listen(PORT, () => console.log(`ADAL сервері ${PORT} портында іске қосылды.`));
+async function start() {
+  try {
+    const schema = fs.readFileSync(path.join(__dirname, 'db', 'schema.sql'), 'utf8');
+    await pool.query(schema);
+    app.listen(PORT, '0.0.0.0', () => console.log(`ADAL сервері ${PORT} портында іске қосылды.`));
+  } catch (error) {
+    console.error('Дерекқор кестелерін дайындау қатесі:', error);
+    process.exit(1);
+  }
+}
+start();
