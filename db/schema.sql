@@ -43,3 +43,47 @@ CREATE TABLE IF NOT EXISTS code_versions (
 CREATE INDEX IF NOT EXISTS idx_tasks_teacher ON tasks(created_by);
 CREATE INDEX IF NOT EXISTS idx_submissions_student ON submissions(student_id);
 CREATE INDEX IF NOT EXISTS idx_versions_submission ON code_versions(submission_id, created_at DESC);
+
+-- ADAL learning platform extensions
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS kind VARCHAR(20) NOT NULL DEFAULT 'practice';
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS course_id BIGINT;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS points INTEGER NOT NULL DEFAULT 100 CHECK(points BETWEEN 1 AND 100);
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS topic VARCHAR(160) NOT NULL DEFAULT '';
+CREATE TABLE IF NOT EXISTS courses (
+ id BIGSERIAL PRIMARY KEY,
+ title VARCHAR(200) NOT NULL,
+ description TEXT NOT NULL DEFAULT '',
+ category VARCHAR(100) NOT NULL DEFAULT 'Бағдарламалау',
+ level VARCHAR(40) NOT NULL DEFAULT 'Бастапқы',
+ cover_color VARCHAR(30) NOT NULL DEFAULT '#176b4b',
+ created_by BIGINT NOT NULL REFERENCES users(id),
+ published BOOLEAN NOT NULL DEFAULT TRUE,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE tasks ADD CONSTRAINT tasks_course_id_fk FOREIGN KEY(course_id) REFERENCES courses(id) ON DELETE SET NULL;
+CREATE TABLE IF NOT EXISTS lessons (
+ id BIGSERIAL PRIMARY KEY,
+ course_id BIGINT NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+ title VARCHAR(200) NOT NULL,
+ content TEXT NOT NULL DEFAULT '',
+ video_url TEXT,
+ position INTEGER NOT NULL DEFAULT 1,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS course_enrollments (
+ id BIGSERIAL PRIMARY KEY,
+ course_id BIGINT NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+ student_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ enrolled_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ UNIQUE(course_id,student_id)
+);
+CREATE TABLE IF NOT EXISTS announcements (
+ id BIGSERIAL PRIMARY KEY,
+ teacher_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ title VARCHAR(200) NOT NULL,
+ body TEXT NOT NULL,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_lessons_course ON lessons(course_id,position);
+CREATE INDEX IF NOT EXISTS idx_enrollments_student ON course_enrollments(student_id);
+CREATE INDEX IF NOT EXISTS idx_tasks_kind ON tasks(kind);
