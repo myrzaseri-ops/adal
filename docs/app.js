@@ -184,8 +184,14 @@ function render(){
  crumb.textContent=names[page];document.querySelectorAll(".nav a").forEach(a=>a.classList.toggle("active",a.dataset.page===page));
  const pages={home,tasks,submissions,assessment,teacher,profile,guide};view.innerHTML=pages[page]();
  $("#sidebar").classList.remove("open");
- if(page==="tasks")bindTasks();\n if(page==="teacher"){bindTeacher();$("#refreshTeacher")?.addEventListener("click",bindTeacher)}
- if(page==="submissions"){bindSubmissions();$("#submissionsLogin")?.addEventListener("click",()=>openAuth("login"))}\n if(page==="assessment"){\n  const update=()=>{const n=[...document.querySelectorAll(".rubric-weight")].reduce((a,x)=>a+(Number(x.value)||0),0);$("#rubricTotal").innerHTML="Жалпы: <b>"+n+"%</b>";};\n  document.querySelectorAll(".rubric-weight").forEach(x=>x.addEventListener("input",update));\n  $("#saveRubric")?.addEventListener("click",()=>{const vals=[...document.querySelectorAll(".rubric-weight")].map(x=>Number(x.value));if(vals.some(x=>!Number.isFinite(x)||x<0||x>100)||vals.reduce((a,b)=>a+b,0)!==100){notify("Салмақтардың қосындысы дәл 100% болуы керек");return}localStorage.setItem("adal_rubric",JSON.stringify([["Кодтың дұрыстығы",vals[0]],["Алгоритмді түсінуі",vals[1]],["Өз бетімен орындауы",vals[2]],["Кодты өзгертіп, бейімдеуі",vals[3]],["Тапсырманы түсіндіруі",vals[4]]]));notify("Бағалау салмақтары сақталды")});\n }
+ if(page==="tasks")bindTasks();
+ if(page==="teacher"){bindTeacher();$("#refreshTeacher")?.addEventListener("click",bindTeacher)}
+ if(page==="submissions"){bindSubmissions();$("#submissionsLogin")?.addEventListener("click",()=>openAuth("login"))}
+ if(page==="assessment"){
+  const update=()=>{const n=[...document.querySelectorAll(".rubric-weight")].reduce((a,x)=>a+(Number(x.value)||0),0);$("#rubricTotal").innerHTML="Жалпы: <b>"+n+"%</b>";};
+  document.querySelectorAll(".rubric-weight").forEach(x=>x.addEventListener("input",update));
+  $("#saveRubric")?.addEventListener("click",()=>{const vals=[...document.querySelectorAll(".rubric-weight")].map(x=>Number(x.value));if(vals.some(x=>!Number.isFinite(x)||x<0||x>100)||vals.reduce((a,b)=>a+b,0)!==100){notify("Салмақтардың қосындысы дәл 100% болуы керек");return}localStorage.setItem("adal_rubric",JSON.stringify([["Кодтың дұрыстығы",vals[0]],["Алгоритмді түсінуі",vals[1]],["Өз бетімен орындауы",vals[2]],["Кодты өзгертіп, бейімдеуі",vals[3]],["Тапсырманы түсіндіруі",vals[4]]]));notify("Бағалау салмақтары сақталды")});
+ }
  if(page==="home")$("#homeLogin")?.addEventListener("click",()=>openAuth("login"));
  if(page==="profile"){
   $("#profileLogin")?.addEventListener("click",()=>openAuth("login"));
