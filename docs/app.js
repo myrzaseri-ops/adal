@@ -102,17 +102,17 @@ function bindTasks(){
 
  updateDefense();
  $("#analyzeCode")?.addEventListener("click",()=>{
-  const source=code.value||"",lines=source.split(/\\r?\\n/),trimmed=lines.map(x=>x.trim()).filter(Boolean);
-  const out=[],lang=lang.value;
+  const source=code.value||"",lines=source.split(/\r?\n/),trimmed=lines.map(x=>x.trim()).filter(Boolean);
+  const out=[],selectedLanguage=lang.value;
   const commentFree=source
-   .replace(/\/\*[\\s\\S]*?\*\//g," ")
-   .replace(/(^|\\s)\/\/.*$/gm,"$1")
-   .replace(/^\\s*#.*$/gm," ");
+   .replace(/\/\*[\s\S]*?\*\//g," ")
+   .replace(/(^|\s)\/\/.*$/gm,"$1")
+   .replace(/^\s*#.*$/gm," ");
   const counts={
-   variables:(commentFree.match(/\\b(let|const|var|int|double|float|string|bool|char|auto)\\b/g)||[]).length,
-   loops:(commentFree.match(/\\b(for|while|foreach)\\b/g)||[]).length,
-   conditions:(commentFree.match(/\\b(if|else|switch|case)\\b/g)||[]).length,
-   functions:(commentFree.match(/\\b(function|def|class)\\b/g)||[]).length
+   variables:(commentFree.match(/\b(let|const|var|int|double|float|string|bool|char|auto)\b/g)||[]).length,
+   loops:(commentFree.match(/\b(for|while|foreach)\b/g)||[]).length,
+   conditions:(commentFree.match(/\b(if|else|switch|case)\b/g)||[]).length,
+   functions:(commentFree.match(/\b(function|def|class)\b/g)||[]).length
   };
   const stack=[],pairs={")":"(","]":"[","}":"{"};let mismatch=false;
   for(const ch of commentFree){if("([{".includes(ch))stack.push(ch);else if(")]}".includes(ch)){if(stack.pop()!==pairs[ch]){mismatch=true;break}}}
@@ -123,8 +123,8 @@ function bindTasks(){
   if(counts.conditions)out.push("Шартты конструкциялар табылды: "+counts.conditions+". Барлық тармаққа мысал қарастыр.");
   if(counts.functions)out.push("Функция/класс жарияланымдары табылды: "+counts.functions+". Әрқайсысының міндетін түсіндіре ал.");
   if(counts.variables)out.push("Айнымалы жарияланымдары табылды: "+counts.variables+". Атаулары мен бастапқы мәндерін тексер.");
-  if(/TODO|FIXME|pass\\s*$|NotImplementedError/.test(commentFree))out.push("Аяқталмаған код белгісі (TODO/pass/FIXME) кездесуі мүмкін.");
-  if(!/(print\\s*\\(|console\\.log|System\\.out|printf\\s*\\(|cout\\s*<<|Console\\.Write|<h[1-6]|<main|<body)/i.test(commentFree))out.push("Нәтиже шығару белгісі бірден байқалмайды. Тапсырмаға сай нәтиже бар-жоғын қолмен тексер.");
+  if(/TODO|FIXME|pass\s*$|NotImplementedError/.test(commentFree))out.push("Аяқталмаған код белгісі (TODO/pass/FIXME) кездесуі мүмкін.");
+  if(!/(print\s*\(|console\.log|System\.out|printf\s*\(|cout\s*<<|Console\.Write|<h[1-6]|<main|<body)/i.test(commentFree))out.push("Нәтиже шығару белгісі бірден байқалмайды. Тапсырмаға сай нәтиже бар-жоғын қолмен тексер.");
   const result=$("#codeAuditResult");
   result.innerHTML='<div class="audit-metrics"><span><b>'+lines.length+'</b><small>жол</small></span><span><b>'+counts.variables+'</b><small>айнымалы кілтсөзі</small></span><span><b>'+counts.loops+'</b><small>цикл</small></span><span><b>'+counts.conditions+'</b><small>шарт</small></span></div><ul>'+((out.length?out:["Айқын құрылымдық белгі байқалмады. Бұл код дұрыс дегенді білдірмейді; нәтижені және шеткі жағдайларды міндетті түрде тексер."]).map(x=>'<li>'+esc(x)+'</li>').join(""))+'</ul><p class="audit-disclaimer">Талдау тілді толық парсинг жасамайды, кодты іске қоспайды және AI қолданылғанын анықтамайды.</p>';
  });
