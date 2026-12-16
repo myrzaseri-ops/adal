@@ -80,3 +80,18 @@
 .rubric-inputs .field{width:100%;min-width:0}
 .grade-form .calc-grade{justify-self:start}
 @media(max-width:900px){.rubric-inputs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ADAL static code review panel */
+.code-audit{margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:10px;background:#f8fbf9}
+.code-audit-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.code-audit-head b{display:block;font-size:11px;color:#315a43}
+.code-audit-head small{display:block;font-size:9px;color:#829087;margin-top:4px;line-height:1.5}
+.code-audit-result{font-size:10px;color:#5e7065;line-height:1.7;margin-top:10px}
+.code-audit-result ul{padding-left:18px;margin:8px 0}
+.code-audit-result li{margin:5px 0}
+.audit-metrics{display:flex;gap:8px;flex-wrap:wrap}
+.audit-metrics span{display:grid;min-width:68px;padding:8px 10px;background:#fff;border:1px solid #e6eee8;border-radius:7px}
+.audit-metrics b{font:800 15px Manrope;color:#28583d}
+.audit-metrics small{font-size:8px;color:#89968e}
+.audit-disclaimer{font-size:9px;color:#9a7a4b;border-top:1px solid #e7e4da;padding-top:8px;margin-top:10px}
+@media(max-width:600px){.code-audit-head{align-items:flex-start;flex-direction:column}}
