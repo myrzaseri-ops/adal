@@ -169,7 +169,8 @@ function assessment(){
 function teacher(){
  if(!currentUser||currentUser.role!=="teacher")return head("Мұғалім кабинеті","Бұл бөлім тек мұғалім аккаунтына қолжетімді.")+'<section class="panel"><h3>Мұғалім рұқсаты қажет</h3><p>Оқушы аккаунтымен мұғалімнің бағалау панелін ашу мүмкін емес.</p></section>';
  return head("Мұғалім кабинеті","Нақты тапсырылған жұмыстарды қарау және қорытынды бағаны бекіту.")+
- '<div class="teacher-toolbar"><div><span class="tag">СЕРВЕРДЕГІ ДЕРЕКТЕР</span><p class="muted">Тек осы мұғалім жасаған тапсырмаларға келген жұмыстар көрсетіледі.</p></div><button class="btn-outline" id="refreshTeacher">Жаңарту ↻</button></div>'+
+ '<div class="teacher-toolbar"><div><span class="tag">СЕРВЕРДЕГІ ДЕРЕКТЕР</span><p class="muted">Нақты жіберілген жұмыстар. Баға мен AI қолдану туралы шешімді мұғалім бекітеді.</p></div><div class="toolbar-actions"><button class="btn-outline" id="exportTeacher">CSV есебін жүктеу ↓</button><button class="btn-outline" id="refreshTeacher">Жаңарту ↻</button></div></div>'+
+ '<section class="panel analytics-panel" id="teacherAnalytics"><p>Көрсеткіштер жүктелуде…</p></section><div class="panel filter-panel"><label>Оқушыны, тапсырманы немесе тілді іздеу<input class="field" id="teacherSearch" placeholder="Іздеу..."></label><label>Бағалау күйі<select class="field" id="teacherStatus"><option value="all">Барлығы</option><option value="pending">Баға қойылмаған</option><option value="graded">Бағаланған</option></select></label></div>'+
  '<div id="teacherResults" class="teacher-results"><section class="panel"><p>Жұмыстар жүктелуде…</p></section></div>';
 }
 async function bindTeacher(){
@@ -178,7 +179,9 @@ async function bindTeacher(){
  try{
   const data=await api("/api/adal/work"),rows=data.submissions||[];
   if(!rows.length){root.innerHTML='<section class="panel empty-state"><h3>Әзірге тапсырылған жұмыс жоқ</h3><p>Оқушылар бағдарламалау тапсырмаларын серверге жібергенде осы панельде көрінеді.</p></section>';return}
-  root.innerHTML=rows.map(x=>{
+  const analytics=$("#teacherAnalytics");
+  if(analytics){const graded=rows.filter(x=>x.grade!==null&&x.grade!==undefined),avg=graded.length?graded.reduce((n,x)=>n+Number(x.grade),0)/graded.length:0,ai=rows.filter(x=>x.ai_use&&x.ai_use!=="no").length,flagged=rows.filter(x=>(x.similarityMatches||[]).length).length;analytics.innerHTML='<div class="analytics-grid"><div><small>Жіберілген жұмыс</small><b>'+rows.length+'</b></div><div><small>Бағаланған</small><b>'+graded.length+'</b></div><div><small>Орташа баға</small><b>'+(graded.length?avg.toFixed(1):"—")+'</b></div><div><small>AI көмегін мәлімдеген</small><b>'+ai+'</b></div><div><small>Ұқсастық сигналы бар</small><b>'+flagged+'</b></div></div><p class="honest-note">Бұл сандар тек серверге нақты жіберілген жұмыстардан есептелді. Ұқсастық немесе AI көмегі автоматты түрде заң бұзушылықты білдірмейді.</p>'}
+  const renderRows=(list)=>{root.innerHTML=list.length?list.map(x=>{
    const matches=Array.isArray(x.similarityMatches)?x.similarityMatches:[];
    const similarity=matches.length?matches.map(m=>esc(m.studentName)+": "+m.score+"%"+(m.exact?" · дәл сәйкестік":"")).join("; "):"Елеулі ұқсастық табылмады";
    const aiLabels={no:"Қолданбадым",idea:"Идея/түсіндіру",debug:"Қате түзету",code:"AI код ұсынды/құрды",other:"Басқа"};
@@ -187,7 +190,14 @@ async function bindTeacher(){
    '<details class="version-history" data-version-id="'+esc(x.id)+'"><summary>Серверде сақталған код нұсқаларын көру</summary><div class="version-list"><p class="muted">Ашу үшін басыңыз.</p></div></details>'+
    '<div class="evidence-line"><span>Ұқсастық: '+similarity+'</span><span>AI анықтау: автоматты қорытынды жасалмайды</span></div>'+
    '<div class="grade-form" data-id="'+esc(x.id)+'"><div class="rubric-inputs">'+["Код дұрыстығы","Алгоритмді түсіну","Өз бетімен орындау","Бейімдеу","Түсіндіру"].map((label,i)=>'<label>'+label+' ('+weights[i]+'%)<input class="field rubric-score" type="number" min="0" max="100" value="'+(x.rubric&&Array.isArray(x.rubric.scores)&&x.rubric.scores[i]!=null?x.rubric.scores[i]:"")+'" placeholder="0–100"></label>').join("")+'</div><button type="button" class="btn-outline calc-grade">Ұсынылатын бағаны есептеу</button><label>Мұғалімнің қорытынды бағасы<input class="field grade-value" type="number" min="0" max="100" value="'+(x.grade===null?"":Number(x.grade))+'" placeholder="0–100"></label><label>Кері байланыс<input class="field grade-feedback" value="'+esc(x.teacher_feedback||"")+'" placeholder="Нақты дәлелге сүйенген пікір"></label><button class="btn-green save-grade">Бағаны бекіту</button></div></article>';
-  }).join("");
+  }).join(""):'<section class="panel empty-state"><h3>Сүзгіге сәйкес жұмыс жоқ</h3></section>'};
+  renderRows(rows);
+  const applyFilter=()=>{const q=($("#teacherSearch")?.value||"").toLocaleLowerCase("kk"),status=$("#teacherStatus")?.value||"all";renderRows(rows.filter(x=>{const hay=[x.student_name,x.task_title,x.language].join(" ").toLocaleLowerCase("kk");return (!q||hay.includes(q))&&(status==="all"||(status==="graded"&&x.grade!==null&&x.grade!==undefined)||(status==="pending"&&(x.grade===null||x.grade===undefined)))}));bindTeacherCards()};
+  $("#teacherSearch")?.addEventListener("input",applyFilter);$("#teacherStatus")?.addEventListener("change",applyFilter);
+  $("#exportTeacher")?.addEventListener("click",()=>{const fields=["Оқушы","Тапсырма","Тіл","AI мәлімдемесі","Баға","Мұғалім пікірі","Жаңартылған"];const escCsv=v=>'"'+String(v??"").replace(/"/g,'""')+'"';const lines=[fields.map(escCsv).join(","),...rows.map(x=>[x.student_name,x.task_title,x.language,x.ai_use,x.grade,x.teacher_feedback,x.updated_at].map(escCsv).join(","))];const blob=new Blob(["\\uFEFF"+lines.join("\\r\\n")],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="adal-mugalim-esebi.csv";a.click();URL.revokeObjectURL(url)});
+  bindTeacherCards();
+ }
+ function bindTeacherCards(){
   root.querySelectorAll(".version-history").forEach(box=>box.addEventListener("toggle",async()=>{
    if(!box.open||box.dataset.loaded)return;
    const target=box.querySelector(".version-list");
