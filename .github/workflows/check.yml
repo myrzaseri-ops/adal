@@ -32,28 +32,26 @@ jobs:
           curl --fail --silent --show-error --retry 3 --retry-delay 5 --retry-connrefused https://adal-3767.onrender.com/api/adal/runtimes -o /tmp/adal-runtimes.json
           node -e "const x=require('/tmp/adal-runtimes.json'); if(!x.runtimes.some(r=>r.language==='Python'&&r.available)) process.exit(1); console.log('Wandbox runtime metadata OK')"
           node --input-type=module <<'NODE'
-          const list = await (await fetch('https://wandbox.org/api/list.json')).json();
-          const candidates = list.filter(x => x.language === 'Python').slice(0, 12);
-          console.log('Python compiler candidates:', candidates.map(x => x.name).join(', '));
-          let passed = false;
-          for (const py of candidates) {
-            try {
-              const response = await fetch('https://wandbox.org/api/compile.json', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({compiler: py.name, code: 'print("ADAL_RUN_OK")'})
-              });
-              const result = await response.json();
-              const output = String(result.program_output || '');
-              if (response.ok && String(result.status) === '0' && output.includes('ADAL_RUN_OK')) {
-                console.log('Wandbox Python execution OK:', py.name);
-                passed = true;
-                break;
-              }
-              console.log('Compiler failed:', py.name, result.compiler_error || result.program_error || output || result.status);
-            } catch (error) {
-              console.log('Compiler request failed:', py.name, String(error));
-            }
+          const languages = await (await fetch('https://ce.judge0.com/languages/')).json();
+          const python = languages.find(x => x.name === 'Python (3.14.0)') || languages.find(x => x.name.startsWith('Python (3.'));
+          if (!python) throw new Error('Judge0 Python runtime missing');
+          const created = await fetch('https://ce.judge0.com/submissions/?base64_encoded=false&wait=false', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({language_id: python.id, source_code: 'print("ADAL_JUDGE0_OK")', cpu_time_limit: 2, wall_time_limit: 5, memory_limit: 128000})
+          });
+          if (!created.ok) throw new Error('Judge0 create submission HTTP ' + created.status + ': ' + await created.text());
+          const {token} = await created.json();
+          let result = null;
+          for (let i = 0; i < 20; i++) {
+            await new Promise(resolve => setTimeout(resolve, 700));
+            const response = await fetch('https://ce.judge0.com/submissions/' + token + '?base64_encoded=false');
+            if (!response.ok) throw new Error('Judge0 result HTTP ' + response.status);
+            result = await response.json();
+            if (result.status && result.status.id > 2) break;
           }
-          if (!passed) throw new Error('No working Python compiler was found in the current Wandbox list.');
+          if (!result || result.status?.id !== 3 || !String(result.stdout || '').includes('ADAL_JUDGE0_OK')) {
+            throw new Error(result?.status?.description || result?.stderr || result?.compile_output || 'Judge0 Python smoke execution failed');
+          }
+          console.log('Judge0 Python execution OK:', python.name);
           NODE
