@@ -44,8 +44,10 @@ const teacherOnly = (req, res, next) => req.user.role === 'teacher'
 
 app.get('/api/health', (req, res) => res.json({ ok: true, service: 'ADAL API' }));
 
-app.get('/api/adal/runtimes', auth, async (req,res)=>{
+let runtimeCache=null,runtimeCacheUntil=0;
+app.get('/api/adal/runtimes', async (req,res)=>{
  try{
+  if(runtimeCache&&Date.now()<runtimeCacheUntil)return res.json({runtimes:runtimeCache,provider:'Wandbox'});
   const response=await fetch('https://wandbox.org/api/list.json',{signal:AbortSignal.timeout(12000)});
   if(!response.ok)throw new Error('Компиляторлар тізімі қолжетімсіз.');
   const list=await response.json();
@@ -54,7 +56,8 @@ app.get('/api/adal/runtimes', auth, async (req,res)=>{
    const matches=list.filter(x=>String(x.language||'').toLowerCase()===language.toLowerCase());
    return {language,available:matches.length>0,compiler:matches[0]?.name||null,version:matches[0]?.version||null};
   });
-  res.set('Cache-Control','private, max-age=300');
+  runtimeCache=available;runtimeCacheUntil=Date.now()+5*60*1000;
+  res.set('Cache-Control','public, max-age=300');
   res.json({runtimes:available,provider:'Wandbox'});
  }catch(e){console.error('Wandbox runtimes:',e.message);res.status(502).json({error:'Компиляторлар тізімін алу мүмкін болмады. Кейін қайталап көріңіз.'});}
 });
