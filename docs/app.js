@@ -49,7 +49,7 @@ async function restoreSession(){
  catch{try{localStorage.removeItem("adal_auth_token")}catch{}authToken="";currentUser=null;updateAuthUI();render()}
 }
 const esc=s=>String(s??"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
-const names={home:"Басты бет",tasks:"Тапсырмалар",submissions:"Менің жұмыстарым",assessment:"Әділ бағалау",teacher:"Тексеру панелі",profile:"Профиль атауы",guide:"Жүйе туралы"};
+const names={home:"Басты бет",tasks:"Тапсырмалар",submissions:"Менің жұмыстарым",assessment:"Әділ бағалау",teacher:"Тексеру панелі",profile:"Профиль",guide:"Жүйе туралы"};
 const languages=["Python","C++","Java","JavaScript","C#","HTML","CSS"];
 function notify(t){toast.textContent=t;toast.classList.add("show");setTimeout(()=>toast.classList.remove("show"),2200)}
 function head(t,s){return '<div class="page-head"><div><div class="eyebrow">ADAL · ӘДІЛ БАҒАЛАУ</div><h1>'+t+'</h1><p>'+s+'</p></div></div>'}
@@ -177,7 +177,7 @@ function profile(){
  (currentUser?'<section class="panel profile-edit"><div class="eyebrow">ЖҮЙЕГЕ КІРГЕН ПАЙДАЛАНУШЫ</div><h2>'+esc(currentUser.name)+'</h2><p>'+esc(currentUser.email)+'</p><p class="tag">'+(currentUser.role==="teacher"?"Мұғалім":"Оқушы")+'</p><button id="profileLogout" class="btn-outline">Аккаунттан шығу</button></section>'
  :'<section class="panel profile-edit"><p>Аккаунтыңызға кіріңіз немесе жаңа оқушы ретінде тіркеліңіз.</p><button id="profileLogin" class="btn-green">Кіру / Тіркелу</button></section>');
 }
-function guide(){return head("Жүйе туралы","ADAL — оқушының білімін дәлелдер арқылы әділ бағалауға арналған платформа.")+'<div class="two-col"><section class="panel"><h3>Қосылған мүмкіндіктер</h3><p>Нақты оқушы аккаунтын тіркеу, email және пароль арқылы кіру, серверден пайдаланушы атын алу.</p></section><section class="panel"><h3>Әзірге шектеулі</h3><p>Тапсырмалар тізімі осы таныстырылымда берілген. Кодты серверде орындау, жасырын тесттер және автоматты ЖИ анықтау іске қосылмаған.</p></section></div><section class="panel mt"><p>ЖИ қолданылғанын 100% сенімді анықтайтын әдіс жоқ. ADAL оқушының түсінігін бірнеше дәлелмен бағалауға көмектеседі.</p></section>'}
+function guide(){return head("Жүйе туралы","ADAL — бағдарламалау жұмысын нақты дәлелдермен бағалауға арналған платформа.")+'<div class="two-col"><section class="panel"><h3>Қосылған мүмкіндіктер</h3><p>Нақты аккаунттар; 7 бағдарламалау тілі; серверге тапсырма жіберу; AI қолдану туралы ашық мәлімдеме; кодтың серверде сақталған нұсқалары; тапсырма мен тіл бойынша код ұқсастығын салыстыру; мұғалімнің қорытынды бағасы.</p></section><section class="panel"><h3>Әлі іске қосылмаған мүмкіндіктер</h3><p>Қауіпсіз серверлік компиляция/орындау және жасырын тесттер; AI мәтін/код детекторы; толық сенімді IDE жазу тарихы; бұрынғы барлық жұмыстармен автоматты авторлық профиль салыстыру.</p></section></div><section class="panel mt"><p>Ұқсастық пайызы — тек салыстыру сигналы, көшірудің дәлелі емес. AI қолдану туралы мәлімдеме де оқушының өз сөзі. Соңғы бағаны мұғалім қояды.</p></section>'}
 function render(){
  let page=location.hash.replace("#","")||"home";if(!names[page])page="home";
  crumb.textContent=names[page];document.querySelectorAll(".nav a").forEach(a=>a.classList.toggle("active",a.dataset.page===page));
