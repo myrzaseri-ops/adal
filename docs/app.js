@@ -92,6 +92,16 @@ function bindTasks(){
  select.onchange=()=>{localStorage.setItem("adal_task_index",select.value);render()};
  const bank=taskLibrary[lang.value]||[],task=bank[Number(select.value)]||bank[0],key="adal_draft_"+lang.value+"_"+select.value;
  try{const d=JSON.parse(localStorage.getItem(key)||"null");code.value=d?.code??starterCode[lang.value]??"";steps.value=d?.steps??"";explain.value=d?.explain??"";if(aiUse)aiUse.value=d?.aiUse||"no";if(aiDetails)aiDetails.value=d?.aiDetails||"";if(defense)defense.value=d?.defense||""}catch{setStarter()}
+ const updateDefense=()=>{
+  const text=code.value, vars=[...new Set([...text.matchAll(/(?:let|const|var|int|double|string|float|bool)\s+([A-Za-z_$][\w$]*)/g)].map(m=>m[1]))];
+  const fn=[...text.matchAll(/(?:def|function)\s+([A-Za-z_$][\w$]*)/g)].map(m=>m[1]);
+  const hasLoop=/\b(for|while|foreach)\b/.test(text),hasIf=/\b(if|else|switch)\b/.test(text);
+  const qs=["«"+(task?.[0]||"Тапсырма")+"» есебін осы код қалай шешеді? Кіріс пен шығысты түсіндір.",vars.length?"«"+vars[0]+"» айнымалысы қандай міндет атқарады?":"Кодтағы негізгі деректер қалай сақталады?",hasLoop?"Цикл қай кезде тоқтайды? Шекаралық мәнде не болады?":"Қайталанатын әрекет бар ма? Оны қалай ұйымдастырдың?",hasIf?"Шарттың бір тармағын өзгертсең, нәтиже қалай өзгереді?":"Кодқа бір тексеру шартын қоссақ, логика қалай өзгереді?",fn.length?"«"+fn[0]+"» функциясына бір параметр қосу керек болса, не өзгертер едің?":"Осы шешімді басқа алгоритммен қалай орындауға болады?"];
+  const list=$("#taskDefenseQuestions");if(list)list.innerHTML=qs.map(q=>"<li>"+esc(q)+"</li>").join("");
+ };
+ updateDefense();
+ let versionTimer=0;
+ code.addEventListener("input",()=>{updateDefense();clearTimeout(versionTimer);versionTimer=setTimeout(()=>{try{const hist=JSON.parse(localStorage.getItem("adal_code_history_"+key)||"[]");if(!hist.length||hist[hist.length-1].code!==code.value){hist.push({code:code.value,date:new Date().toLocaleString("kk-KZ")});localStorage.setItem("adal_code_history_"+key,JSON.stringify(hist.slice(-20)))}}catch{}},500)});
  $("#resetTask").onclick=()=>{setStarter();steps.value="";explain.value="";if(aiUse)aiUse.value="no";if(aiDetails)aiDetails.value="";if(defense)defense.value="";notify("Үлгі код қойылды")};
  $("#checkTask").onclick=()=>{$("#taskFeedback").textContent=code.value.trim().length>8?"Код мәтіні енгізілген. Бұл орындалу немесе дұрыстық тексерісі емес.":"Код мәтіні тым қысқа немесе бос."};
  $("#submitTask").onclick=()=>{
