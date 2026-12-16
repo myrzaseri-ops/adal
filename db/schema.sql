@@ -119,3 +119,5 @@ CREATE TABLE IF NOT EXISTS adal_work_versions (
 CREATE INDEX IF NOT EXISTS idx_adal_work_student ON adal_work_submissions(student_id);
 CREATE INDEX IF NOT EXISTS idx_adal_work_task ON adal_work_submissions(task_key,language);
 CREATE INDEX IF NOT EXISTS idx_adal_work_versions ON adal_work_versions(submission_id,created_at DESC);
+
+ALTER TABLE adal_work_submissions ADD COLUMN IF NOT EXISTS run_result JSONB NOT NULL DEFAULT '{}'::jsonb;
