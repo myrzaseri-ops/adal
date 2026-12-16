@@ -20,3 +20,37 @@
 .guest-home{display:grid;justify-items:start;gap:12px}
 .guest-home p{color:#718078;max-width:620px}
 @media(max-width:600px){.auth-dialog{padding:25px 20px}.account-name{max-width:95px}}
+
+
+/* ADAL evidence-first workspace */
+.adal-hero{min-height:225px;padding:32px 36px;margin-bottom:27px}
+.adal-hero .welcome-copy{max-width:690px}.adal-hero h1{font-size:29px;line-height:1.25}
+.hero-actions{display:flex;align-items:center;gap:13px;flex-wrap:wrap}.hero-link{font-size:11px;color:#d9f36b;font-weight:800}
+.hero-login{background:#fff;color:#244b39}
+.home-section-title{display:flex;justify-content:space-between;align-items:end;margin:4px 0 17px}
+.home-section-title h2{font:800 20px Manrope;margin:7px 0 5px;letter-spacing:-.5px}
+.home-section-title p{margin:0;color:#87948d;font-size:11px}
+.proof-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:17px}
+.proof-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:17px;min-height:185px;box-shadow:var(--shadow)}
+.proof-card>span{display:grid;place-items:center;width:29px;height:29px;background:#edf5ef;color:var(--green);border-radius:8px;font:800 10px Manrope}
+.proof-card h3{font:800 12px Manrope;margin:14px 0 8px}.proof-card p{font-size:10px;line-height:1.65;color:#78877e;margin:0 0 13px}
+.proof-card small{font-size:9px;color:var(--green);font-weight:800}
+.home-lower{display:grid;grid-template-columns:1.2fr .8fr;gap:14px}.home-lower .panel p{font-size:10px;line-height:1.75;color:#718078}
+.language-chips{display:flex;flex-wrap:wrap;gap:7px;margin:15px 0}.language-chips span{background:#eff5f0;color:#38694e;padding:7px 9px;border-radius:7px;font-size:10px;font-weight:800}
+.integrity-note{margin-top:15px;padding:15px 18px;border:1px solid #eadfca;background:#fffaf1;border-radius:10px}
+.integrity-note b{font-size:11px;color:#7b5c2e}.integrity-note p{font-size:10px;line-height:1.7;color:#8b7858;margin:6px 0 0}
+.rubric-panel{max-width:760px}.rubric-editor{display:grid;gap:9px;margin:17px 0}
+.rubric-row{display:grid;grid-template-columns:1fr 85px 15px;gap:10px;align-items:center;font-size:11px;color:#52645a}
+.rubric-row input{width:100%;text-align:right}.rubric-total{font-size:12px;font-weight:800;margin:12px 0;color:#375f48}
+.defense-list{padding-left:21px}.defense-list li{padding:8px 0;border-bottom:1px solid #f0f3f1;font-size:11px;color:#52645a;line-height:1.6}
+.teacher-toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}.teacher-toolbar p{margin:7px 0 0}
+.teacher-results{display:grid;gap:13px}.teacher-submission{padding:19px}
+.teacher-submission-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
+.teacher-submission h3{font:800 14px Manrope;margin:6px 0}.teacher-submission .muted{font-size:10px}
+.teacher-submission details{margin:14px 0;padding:12px;background:#f7faf8;border-radius:8px;font-size:10px}
+.teacher-submission pre{white-space:pre-wrap;overflow:auto;background:#17241f;color:#e1eee6;padding:13px;border-radius:8px;font:11px/1.7 ui-monospace,monospace}
+.evidence-line{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.evidence-line span{padding:7px 9px;background:#f4f7f5;border-radius:6px;color:#718078;font-size:9px}
+.grade-form{display:grid;grid-template-columns:120px minmax(180px,1fr) auto;gap:9px;align-items:end;border-top:1px solid var(--line);padding-top:14px}
+.grade-form label{display:grid;gap:6px;color:#6b7a71;font-size:9px;font-weight:700}.grade-form .field{width:100%}
+@media(max-width:1050px){.proof-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.home-lower{grid-template-columns:1fr}.adal-hero{padding:24px}.adal-hero .welcome-art{display:none}.grade-form{grid-template-columns:1fr}.teacher-submission-head{flex-direction:column}.home-section-title h2{font-size:18px}}
