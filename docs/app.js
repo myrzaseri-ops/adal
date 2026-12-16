@@ -211,6 +211,7 @@ async function bindTeacher(){
    if(!Number.isFinite(grade)||grade<0||grade>100){notify("Баға 0–100 аралығында болсын");return}
    btn.disabled=true;try{await api("/api/adal/work/"+form.dataset.id+"/grade",{method:"PATCH",body:JSON.stringify({grade,feedback,rubric:{weights,scores:[...form.querySelectorAll(".rubric-score")].map(input=>input.value.trim()===""?null:Number(input.value))}})});notify("Мұғалімнің қорытынды бағасы сақталды");bindTeacher()}catch(e){notify(e.message)}finally{btn.disabled=false}
   }));
+  }
  }catch(e){root.innerHTML='<section class="panel"><h3>Деректерді жүктеу мүмкін болмады</h3><p>'+esc(e.message)+'</p></section>'}
 }
 function profile(){
