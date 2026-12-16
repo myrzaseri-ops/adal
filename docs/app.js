@@ -167,7 +167,7 @@ async function bindTeacher(){
   }));
   root.querySelectorAll(".calc-grade").forEach(btn=>btn.addEventListener("click",()=>{const form=btn.closest(".grade-form"),scores=[...form.querySelectorAll(".rubric-score")].map(input=>input.value.trim()===""?NaN:Number(input.value));if(scores.some(value=>!Number.isFinite(value)||value<0||value>100)){notify("Әр критерийге 0–100 аралығында балл енгіз");return}const total=scores.reduce((sum,value,index)=>sum+value*weights[index],0)/100;form.querySelector(".grade-value").value=total.toFixed(1);notify("Салмақталған баға ұсынылды; мұғалім өзгерте алады")}));
   root.querySelectorAll(".save-grade").forEach(btn=>btn.addEventListener("click",async()=>{
-   const form=btn.closest(".grade-form"),grade=Number(form.querySelector(".grade-value").value),feedback=form.querySelector(".grade-feedback").value;
+   const form=btn.closest(".grade-form"),gradeText=form.querySelector(".grade-value").value.trim(),grade=gradeText===""?NaN:Number(gradeText),feedback=form.querySelector(".grade-feedback").value;
    if(!Number.isFinite(grade)||grade<0||grade>100){notify("Баға 0–100 аралығында болсын");return}
    btn.disabled=true;try{await api("/api/adal/work/"+form.dataset.id+"/grade",{method:"PATCH",body:JSON.stringify({grade,feedback,rubric:{weights,scores:[...form.querySelectorAll(".rubric-score")].map(input=>input.value.trim()===""?null:Number(input.value))}})});notify("Мұғалімнің қорытынды бағасы сақталды");bindTeacher()}catch(e){notify(e.message)}finally{btn.disabled=false}
   }));
