@@ -140,7 +140,7 @@ function bindTasks(){
   try{
    if(selectedLanguage==="HTML"||selectedLanguage==="CSS"){
     const frame=document.createElement("iframe");frame.className="code-preview-frame";frame.setAttribute("sandbox","allow-scripts");frame.title="Кодтың қауіпсіз алдын ала көрінісі";
-    const html=selectedLanguage==="HTML"?source:'<!doctype html><html><head><meta charset="utf-8"><style>'+source.replace(/<\\/style/gi,'<\\\\/style')+'</style></head><body><main><h2>ADAL алдын ала көрінісі</h2><p>CSS стильдерін осы бетте тексер.</p><button>Үлгі батырма</button></main></body></html>';
+    const html=selectedLanguage==="HTML"?source:'<!doctype html><html><head><meta charset="utf-8"><style>'+source.replace(/<\/style/gi,'<\\/style')+'</style></head><body><main><h2>ADAL алдын ала көрінісі</h2><p>CSS стильдерін осы бетте тексер.</p><button>Үлгі батырма</button></main></body></html>';
     latestRunResult={preview:true,language:selectedLanguage,executedAt:new Date().toISOString()};
     runPanel.replaceChildren();const title=document.createElement("p");title.textContent="Жергілікті алдын ала көрініс — код сыртқы сервиске жіберілген жоқ.";runPanel.append(title,frame);frame.srcdoc=html;
    }else{
