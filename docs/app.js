@@ -157,7 +157,9 @@ function bindTasks(){
   finally{runButton.disabled=false;runButton.textContent="▶ Кодты орындау"}
  });
  let versionTimer=0;
- code.addEventListener("input",()=>{updateDefense();clearTimeout(versionTimer);versionTimer=setTimeout(()=>{try{const hist=JSON.parse(localStorage.getItem("adal_code_history_"+key)||"[]");if(!hist.length||hist[hist.length-1].code!==code.value){hist.push({code:code.value,date:new Date().toLocaleString("kk-KZ")});localStorage.setItem("adal_code_history_"+key,JSON.stringify(hist.slice(-20)))}}catch{}},500)});
+ const invalidateRun=()=>{latestRunResult=null;if(runPanel)runPanel.textContent="Код немесе кіріс деректері өзгертілді — нәтижені қайта орында.";};
+ $("#taskStdin")?.addEventListener("input",invalidateRun);$("#taskExpected")?.addEventListener("input",invalidateRun);
+ code.addEventListener("input",()=>{invalidateRun();updateDefense();clearTimeout(versionTimer);versionTimer=setTimeout(()=>{try{const hist=JSON.parse(localStorage.getItem("adal_code_history_"+key)||"[]");if(!hist.length||hist[hist.length-1].code!==code.value){hist.push({code:code.value,date:new Date().toLocaleString("kk-KZ")});localStorage.setItem("adal_code_history_"+key,JSON.stringify(hist.slice(-20)))}}catch{}},500)});
  $("#resetTask").onclick=()=>{setStarter();steps.value="";explain.value="";if(aiUse)aiUse.value="no";if(aiDetails)aiDetails.value="";if(defense)defense.value="";notify("Үлгі код қойылды")};
  $("#checkTask").onclick=()=>{$("#taskFeedback").textContent=code.value.trim().length>8?"Код мәтіні енгізілген. Бұл орындалу немесе дұрыстық тексерісі емес.":"Код мәтіні тым қысқа немесе бос."};
  $("#submitTask").onclick=async()=>{
