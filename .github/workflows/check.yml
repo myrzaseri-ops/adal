@@ -21,4 +21,4 @@ jobs:
       - name: Check server JavaScript syntax
         run: node --check server.js
       - name: Check browser JavaScript syntax
-        run: node --check app.js
+        run: node --check docs/app.js
