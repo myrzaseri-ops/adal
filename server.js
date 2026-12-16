@@ -63,6 +63,7 @@ app.post('/api/adal/execute',auth,executeCodeLimit,async(req,res)=>{
  try{
   if(req.user.role!=='student')return res.status(403).json({error:'Кодты орындау оқушы аккаунтына арналған.'});
   const language=String(req.body.language||'').trim(),code=String(req.body.code||''),stdin=String(req.body.stdin||'');
+  if(req.body.consent!==true)return res.status(400).json({error:'Кодты сыртқы компиляторға жіберуге келісім қажет.'});
   if(!code.trim())return res.status(400).json({error:'Орындайтын кодты енгізіңіз.'});
   if(code.length>30000||stdin.length>5000)return res.status(413).json({error:'Код немесе кіріс деректері тым үлкен.'});
   const allowed=['Python','C','C++','Java','JavaScript','TypeScript','C#'];
