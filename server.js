@@ -44,6 +44,50 @@ const teacherOnly = (req, res, next) => req.user.role === 'teacher'
 
 app.get('/api/health', (req, res) => res.json({ ok: true, service: 'ADAL API' }));
 
+app.get('/api/adal/runtimes', auth, async (req,res)=>{
+ try{
+  const response=await fetch('https://wandbox.org/api/list.json',{signal:AbortSignal.timeout(12000)});
+  if(!response.ok)throw new Error('Компиляторлар тізімі қолжетімсіз.');
+  const list=await response.json();
+  const allowed=['Python','C','C++','Java','JavaScript','TypeScript','C#'];
+  const available=allowed.map(language=>{
+   const matches=list.filter(x=>String(x.language||'').toLowerCase()===language.toLowerCase());
+   return {language,available:matches.length>0,compiler:matches[0]?.name||null,version:matches[0]?.version||null};
+  });
+  res.set('Cache-Control','private, max-age=300');
+  res.json({runtimes:available,provider:'Wandbox'});
+ }catch(e){console.error('Wandbox runtimes:',e.message);res.status(502).json({error:'Компиляторлар тізімін алу мүмкін болмады. Кейін қайталап көріңіз.'});}
+});
+const executeCodeLimit=rateLimit({windowMs:5*60*1000,limit:10,standardHeaders:true,legacyHeaders:false,message:{error:'Код орындау лимиті аяқталды. 5 минуттан кейін қайталап көріңіз.'}});
+app.post('/api/adal/execute',auth,executeCodeLimit,async(req,res)=>{
+ try{
+  if(req.user.role!=='student')return res.status(403).json({error:'Кодты орындау оқушы аккаунтына арналған.'});
+  const language=String(req.body.language||'').trim(),code=String(req.body.code||''),stdin=String(req.body.stdin||'');
+  if(!code.trim())return res.status(400).json({error:'Орындайтын кодты енгізіңіз.'});
+  if(code.length>30000||stdin.length>5000)return res.status(413).json({error:'Код немесе кіріс деректері тым үлкен.'});
+  const allowed=['Python','C','C++','Java','JavaScript','TypeScript','C#'];
+  if(!allowed.includes(language))return res.status(400).json({error:'Бұл тілге онлайн орындау қосылмаған.'});
+  const listResponse=await fetch('https://wandbox.org/api/list.json',{signal:AbortSignal.timeout(12000)});
+  if(!listResponse.ok)throw new Error('Компиляторлар тізімі қолжетімсіз.');
+  const list=await listResponse.json();
+  const compiler=list.find(x=>String(x.language||'').toLowerCase()===language.toLowerCase());
+  if(!compiler)return res.status(422).json({error:language+' тілі қазіргі компиляторлар тізімінде жоқ.'});
+  const runResponse=await fetch('https://wandbox.org/api/compile.json',{
+   method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({compiler:compiler.name,code,stdin}),
+   signal:AbortSignal.timeout(25000)
+  });
+  if(!runResponse.ok)throw new Error('Сыртқы компилятор сұрауды қабылдамады ('+runResponse.status+').');
+  const result=await runResponse.json();
+  res.json({language,compiler:compiler.name,version:compiler.version||'',exitCode:result.status??null,stdout:result.program_output||'',stderr:result.program_error||'',compileOutput:result.compiler_output||'',compileError:result.compiler_error||'',signal:result.signal||null});
+ }catch(e){
+  console.error('ADAL code execution:',e.message);
+  const timeout=e.name==='TimeoutError';
+  res.status(timeout?504:502).json({error:timeout?'Кодты орындау уақыты аяқталды. Кодты қысқартып, қайталап көріңіз.':'Онлайн компилятормен байланыс болмады. Кейін қайталап көріңіз.'});
+ }
+});
+
+
 app.post('/api/admin/bootstrap-teacher', rateLimit({ windowMs: 60 * 60 * 1000, limit: 5 }), async (req, res) => {
   try {
     const setupKey = process.env.ADMIN_SETUP_KEY;
