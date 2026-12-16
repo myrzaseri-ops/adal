@@ -27,7 +27,7 @@ app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors());
 app.use(express.json({ limit: '1mb' }));
 app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, limit: 30 }));
-app.use(express.static(path.join(__dirname)));
+app.use(express.static(path.join(__dirname, 'docs')));
 
 function auth(req, res, next) {
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
@@ -355,7 +355,7 @@ app.patch('/api/adal/work/:id/grade',auth,teacherOnly,async(req,res)=>{
  }catch(e){console.error(e);res.status(500).json({error:'Қорытынды баға сақталмады.'});}
 });
 
-app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'docs', 'index.html')));
 async function start() {
   try {
     const schema = fs.readFileSync(path.join(__dirname, 'db', 'schema.sql'), 'utf8');
