@@ -33,17 +33,27 @@ jobs:
           node -e "const x=require('/tmp/adal-runtimes.json'); if(!x.runtimes.some(r=>r.language==='Python'&&r.available)) process.exit(1); console.log('Wandbox runtime metadata OK')"
           node --input-type=module <<'NODE'
           const list = await (await fetch('https://wandbox.org/api/list.json')).json();
-          const py = list.find(x => x.language === 'Python');
-          if (!py) throw new Error('Python compiler missing');
-          const response = await fetch('https://wandbox.org/api/compile.json', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({compiler: py.name, code: 'print("ADAL_RUN_OK")'})
-          });
-          if (!response.ok) throw new Error('Compiler HTTP ' + response.status);
-          const result = await response.json();
-          if (String(result.status) !== '0' || !String(result.program_output || '').includes('ADAL_RUN_OK')) {
-            throw new Error(result.compiler_error || result.program_error || 'Python smoke execution failed');
+          const candidates = list.filter(x => x.language === 'Python').slice(0, 12);
+          console.log('Python compiler candidates:', candidates.map(x => x.name).join(', '));
+          let passed = false;
+          for (const py of candidates) {
+            try {
+              const response = await fetch('https://wandbox.org/api/compile.json', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({compiler: py.name, code: 'print("ADAL_RUN_OK")'})
+              });
+              const result = await response.json();
+              const output = String(result.program_output || '');
+              if (response.ok && String(result.status) === '0' && output.includes('ADAL_RUN_OK')) {
+                console.log('Wandbox Python execution OK:', py.name);
+                passed = true;
+                break;
+              }
+              console.log('Compiler failed:', py.name, result.compiler_error || result.program_error || output || result.status);
+            } catch (error) {
+              console.log('Compiler request failed:', py.name, String(error));
+            }
           }
-          console.log('Wandbox Python execution OK');
+          if (!passed) throw new Error('No working Python compiler was found in the current Wandbox list.');
           NODE
