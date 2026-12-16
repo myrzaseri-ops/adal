@@ -38,7 +38,7 @@ function openAuth(mode="login"){
  const modal=$("#authModal");if(!modal)return;
  modal.hidden=false;$("#authTitle").textContent=mode==="register"?"ADAL жүйесінде тіркелу":"Аккаунтқа кіру";
  $("#authSubmit").textContent=mode==="register"?"Тіркелу":"Кіру";
- $("#authFullNameWrap").hidden=mode!=="register";
+ $("#authFullNameWrap").hidden=mode!=="register";$("#authFullName").required=mode==="register";
  $("#authSwitch").textContent=mode==="register"?"Аккаунтым бар — кіру":"Аккаунтым жоқ — тіркелу";
  $("#authForm").dataset.mode=mode;$("#authError").textContent="";
 }
