@@ -210,7 +210,7 @@ app.get('/api/courses', auth, async (req,res)=>{
    (SELECT COUNT(*) FROM lessons l WHERE l.course_id=c.id) AS lesson_count,
    (SELECT COUNT(*) FROM course_enrollments e WHERE e.course_id=c.id) AS student_count,
    EXISTS(SELECT 1 FROM course_enrollments e WHERE e.course_id=c.id AND e.student_id=$1) AS enrolled
-   FROM courses c JOIN users u ON u.id=c.created_by WHERE c.published=true ORDER BY c.created_at DESC`,[req.user.id]);
+   FROM courses c JOIN users u ON u.id=c.created_by WHERE c.published=true AND ($2=false OR c.created_by=$1) ORDER BY c.created_at DESC`,[req.user.id,req.user.role==='teacher']);
   res.json({courses:q.rows});
  } catch(e){console.error(e);res.status(500).json({error:'Курстарды алу мүмкін болмады.'});}
 });
