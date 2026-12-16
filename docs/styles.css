@@ -73,3 +73,10 @@
 .version-item{padding:10px;background:white;border:1px solid var(--line);border-radius:8px}
 .version-item b{font-size:10px}.version-item small{display:block;color:#96a39b;margin:4px 0}
 .version-item pre{max-height:240px;overflow:auto;white-space:pre-wrap;background:#17241f;color:#e1eee6;padding:12px;border-radius:7px;font:10px/1.6 ui-monospace,monospace}
+
+
+.rubric-inputs{display:grid;grid-template-columns:repeat(5,minmax(90px,1fr));gap:8px;grid-column:1/-1}
+.rubric-inputs label{display:grid;gap:5px;font-size:9px;color:#66766d;font-weight:700}
+.rubric-inputs .field{width:100%;min-width:0}
+.grade-form .calc-grade{justify-self:start}
+@media(max-width:900px){.rubric-inputs{grid-template-columns:repeat(2,minmax(0,1fr))}}
