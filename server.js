@@ -41,6 +41,29 @@ const teacherOnly = (req, res, next) => req.user.role === 'teacher'
 
 app.get('/api/health', (req, res) => res.json({ ok: true, service: 'ADAL API' }));
 
+app.post('/api/admin/bootstrap-teacher', rateLimit({ windowMs: 60 * 60 * 1000, limit: 5 }), async (req, res) => {
+  try {
+    const setupKey = process.env.ADMIN_SETUP_KEY;
+    if (!setupKey || req.headers['x-setup-key'] !== setupKey)
+      return res.status(403).json({ error: 'Әкімші кілті жарамсыз.' });
+    const existing = await pool.query("SELECT id FROM users WHERE role='teacher' LIMIT 1");
+    if (existing.rowCount)
+      return res.status(409).json({ error: 'Мұғалім аккаунты бұрыннан бар. Бұл бастапқы орнату тек бір рет орындалады.' });
+    const { fullName, email, password } = req.body;
+    if (!fullName || !email || !password || String(password).length < 12)
+      return res.status(400).json({ error: 'Аты-жөні, email және кемінде 12 таңбалы құпиясөз қажет.' });
+    const hash = await bcrypt.hash(String(password), 12);
+    const result = await pool.query(
+      "INSERT INTO users(full_name,email,password_hash,role) VALUES($1,$2,$3,'teacher') RETURNING id,full_name,email,role",
+      [String(fullName).trim(),String(email).trim().toLowerCase(),hash]
+    );
+    res.status(201).json({ user: result.rows[0], message: 'Бірінші мұғалім аккаунты құрылды. ADMIN_SETUP_KEY мәнін Render ортасынан алып тастаңыз.' });
+  } catch (e) {
+    if (e.code === '23505') return res.status(409).json({ error: 'Бұл электрондық пошта тіркелген.' });
+    console.error(e); res.status(500).json({ error: 'Мұғалім аккаунтын құру мүмкін болмады.' });
+  }
+});
+
 app.post('/api/auth/register', async (req, res) => {
   try {
     const { fullName, email, password, role } = req.body;
