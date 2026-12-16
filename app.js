@@ -11,3 +11,46 @@ $('logoutBtn').onclick=()=>{localStorage.removeItem(accountTokenKey);$('accountI
 async function loadServerTasks(){try{const data=await apiRequest('/api/tasks');const box=document.getElementById('serverTasks');if(box)box.innerHTML=data.tasks.length?data.tasks.map(t=>'<article class="server-task"><strong>'+escapeHtml(t.title)+'</strong><p>'+escapeHtml(t.description)+'</p><small>'+escapeHtml(t.language)+'</small></article>').join(''):'Әзірге тапсырма жарияланбаған.';}catch(e){accountStatus.textContent=e.message;}}
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 (async()=>{const token=localStorage.getItem(accountTokenKey);if(!token)return;try{const data=await apiRequest('/api/auth/me');showAccount(data.user);loadServerTasks();}catch{localStorage.removeItem(accountTokenKey);accountStatus.textContent='Сеанс аяқталған. Қайта кіріңіз.';}})();
+
+let currentAdalUser=null;
+const originalShowAccount=showAccount;
+showAccount=function(user){currentAdalUser=user;originalShowAccount(user);$('role').value=user.role;$('role').disabled=true;$('teacher').classList.toggle('hidden',user.role!=='teacher');if(user.role==='teacher')loadTeacherSubmissions();};
+$('role').onchange=()=>{if(currentAdalUser){$('role').value=currentAdalUser.role;$('teacher').classList.toggle('hidden',currentAdalUser.role!=='teacher');}};
+async function loadServerTasks(){
+ try{
+  const data=await apiRequest('/api/tasks');
+  const box=$('serverTasks');
+  box.innerHTML=data.tasks.length?data.tasks.map(t=>'<article class="server-task"><strong>'+escapeHtml(t.title)+'</strong><p>'+escapeHtml(t.description)+'</p><small>'+escapeHtml(t.language)+(t.due_at?' · Мерзімі: '+escapeHtml(new Date(t.due_at).toLocaleString('kk-KZ')):'')+'</small></article>').join(''):'Әзірге тапсырма жарияланбаған.';
+  const select=$('taskSelect');const previous=select.value;
+  select.innerHTML='<option value="">Тапсырманы таңдаңыз</option>'+data.tasks.map(t=>'<option value="'+t.id+'" data-language="'+escapeHtml(t.language)+'">'+escapeHtml(t.title)+'</option>').join('');
+  if(previous)select.value=previous;
+ }catch(e){$('serverTasks').textContent=e.message;}
+}
+$('taskSelect').onchange=()=>{const option=$('taskSelect').selectedOptions[0];if(option&&option.dataset.language){$('language').value=option.dataset.language;setLanguage();$('taskTitle').value=option.textContent;}};
+$('submitWork').onclick=async()=>{
+ try{
+  if(!currentAdalUser)throw new Error('Алдымен оқушы аккаунтымен кіріңіз.');
+  if(currentAdalUser.role!=='student')throw new Error('Жұмысты оқушы аккаунты жібереді.');
+  if(!$('taskSelect').value)throw new Error('Алдымен тапсырманы таңдаңыз.');
+  $('status').textContent='Жұмыс жіберіліп жатыр...';
+  await apiRequest('/api/submissions',{method:'POST',body:JSON.stringify({taskId:Number($('taskSelect').value),language:$('language').value,code:getCode(),explanation:$('explanation').value,defenseAnswer:$('answer').value,status:'submitted'})});
+  $('status').textContent='Жұмыс мұғалімге жіберілді.';
+ }catch(e){$('status').textContent=e.message;}
+};
+$('createTaskBtn').onclick=async()=>{
+ try{
+  $('taskCreateStatus').textContent='Тапсырма жарияланып жатыр...';
+  await apiRequest('/api/tasks',{method:'POST',body:JSON.stringify({title:$('newTaskTitle').value.trim(),description:$('newTaskDescription').value.trim(),language:$('newTaskLanguage').value})});
+  $('taskCreateStatus').textContent='Тапсырма жарияланды.';
+  $('newTaskTitle').value='';$('newTaskDescription').value='';
+  await loadServerTasks();
+ }catch(e){$('taskCreateStatus').textContent=e.message;}
+};
+async function loadTeacherSubmissions(){
+ try{
+  const data=await apiRequest('/api/submissions');
+  const box=$('teacherSubmissions');
+  box.innerHTML=data.submissions.length?data.submissions.map(s=>'<article class="server-task"><strong>'+escapeHtml(s.task_title)+' — '+escapeHtml(s.student_name||'Оқушы')+'</strong><p>Тіл: '+escapeHtml(s.language)+' · Күйі: '+escapeHtml(s.status)+'</p><details><summary>Код пен түсіндірмені көру</summary><pre class="submitted-code">'+escapeHtml(s.code)+'</pre><p><b>Түсіндірмесі:</b> '+escapeHtml(s.explanation||'Жоқ')+'</p><p><b>Қорғау жауабы:</b> '+escapeHtml(s.defense_answer||'Жоқ')+'</p></details><label>Баға (0–100)</label><input type="number" min="0" max="100" id="grade-'+s.id+'" value="'+(s.grade??'')+'" placeholder="Баға"><textarea id="feedback-'+s.id+'" rows="2" placeholder="Мұғалім пікірі">'+escapeHtml(s.teacher_feedback||'')+'</textarea><button data-grade-id="'+s.id+'">Бағаны сақтау</button></article>').join(''):'Әзірге оқушы жұмысы түскен жоқ.';
+  box.querySelectorAll('[data-grade-id]').forEach(btn=>btn.onclick=async()=>{const id=btn.dataset.gradeId;try{await apiRequest('/api/submissions/'+id+'/grade',{method:'PATCH',body:JSON.stringify({grade:$('grade-'+id).value,feedback:$('feedback-'+id).value})});btn.textContent='Сақталды ✓';}catch(e){alert(e.message);}});
+ }catch(e){$('teacherSubmissions').textContent=e.message;}
+}
