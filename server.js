@@ -334,18 +334,18 @@ function codeSimilarity(a,b){
 app.post('/api/adal/work',auth,async(req,res)=>{
  if(req.user.role!=='student')return res.status(403).json({error:'Жұмысты тек оқушы тапсыра алады.'});
  try{
-  const {taskKey,taskTitle,language,level='',code,solutionNotes='',codeExplanation='',aiUse='no',aiDetails='',defenseAnswers='',versions=[]}=req.body;
+  const {taskKey,taskTitle,language,level='',code,solutionNotes='',codeExplanation='',aiUse='no',aiDetails='',defenseAnswers='',versions=[],runResult={}}=req.body;
   if(!taskKey||!taskTitle||!language||!String(code||'').trim())return res.status(400).json({error:'Тапсырма, тіл және код міндетті.'});
   if(String(code).length>50000||String(solutionNotes).length>12000||String(codeExplanation).length>12000||String(defenseAnswers).length>20000)return res.status(413).json({error:'Жіберілген мәтін көлемі тым үлкен.'});
   if(!['no','idea','debug','code','other'].includes(aiUse))return res.status(400).json({error:'AI қолдану мәлімдемесі жарамсыз.'});
   const q=await pool.query(`INSERT INTO adal_work_submissions
-   (student_id,task_key,task_title,language,level,code,solution_notes,code_explanation,ai_use,ai_details,defense_answers,status,updated_at)
-   VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'submitted',NOW())
+   (student_id,task_key,task_title,language,level,code,solution_notes,code_explanation,ai_use,ai_details,defense_answers,run_result,status,updated_at)
+   VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::jsonb,'submitted',NOW())
    ON CONFLICT(student_id,task_key) DO UPDATE SET task_title=EXCLUDED.task_title,language=EXCLUDED.language,level=EXCLUDED.level,
    code=EXCLUDED.code,solution_notes=EXCLUDED.solution_notes,code_explanation=EXCLUDED.code_explanation,
-   ai_use=EXCLUDED.ai_use,ai_details=EXCLUDED.ai_details,defense_answers=EXCLUDED.defense_answers,status='submitted',updated_at=NOW()
+   ai_use=EXCLUDED.ai_use,ai_details=EXCLUDED.ai_details,defense_answers=EXCLUDED.defense_answers,run_result=EXCLUDED.run_result,status='submitted',updated_at=NOW()
    RETURNING *`,
-   [req.user.id,String(taskKey).slice(0,160),String(taskTitle).slice(0,200),String(language).slice(0,30),String(level).slice(0,30),String(code),String(solutionNotes),String(codeExplanation),aiUse,String(aiDetails),String(defenseAnswers)]);
+   [req.user.id,String(taskKey).slice(0,160),String(taskTitle).slice(0,200),String(language).slice(0,30),String(level).slice(0,30),String(code),String(solutionNotes),String(codeExplanation),aiUse,String(aiDetails),String(defenseAnswers),JSON.stringify(runResult&&typeof runResult==='object'?runResult:{})]);
   const submission=q.rows[0];
   const candidates=Array.isArray(versions)?versions.slice(-20):[];
   for(const v of candidates){
