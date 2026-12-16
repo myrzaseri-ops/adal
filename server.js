@@ -224,8 +224,10 @@ app.get('/api/courses/:id',auth,async(req,res)=>{
   const q=await pool.query('SELECT c.*,u.full_name AS teacher_name FROM courses c JOIN users u ON u.id=c.created_by WHERE c.id=$1 AND (c.published=true OR c.created_by=$2)',[req.params.id,req.user.id]);
   if(!q.rowCount)return res.status(404).json({error:'Курс табылмады.'});
   const lessons=await pool.query('SELECT id,title,content,video_url,position FROM lessons WHERE course_id=$1 ORDER BY position,id',[req.params.id]);
+  const tasks=await pool.query(`SELECT t.id,t.title,t.description,t.language,t.kind,t.points,t.topic,t.due_at,t.created_at
+    FROM tasks t WHERE t.course_id=$1 ORDER BY CASE t.kind WHEN 'practice' THEN 1 WHEN 'homework' THEN 2 WHEN 'quiz' THEN 3 ELSE 4 END,t.created_at DESC`,[req.params.id]);
   const enrolled=await pool.query('SELECT id FROM course_enrollments WHERE course_id=$1 AND student_id=$2',[req.params.id,req.user.id]);
-  res.json({course:q.rows[0],lessons:lessons.rows,enrolled:!!enrolled.rowCount});
+  res.json({course:q.rows[0],lessons:lessons.rows,tasks:tasks.rows,enrolled:!!enrolled.rowCount});
  }catch(e){console.error(e);res.status(500).json({error:'Курс ашылмады.'});}
 });
 app.post('/api/courses/:id/enroll',auth,async(req,res)=>{
