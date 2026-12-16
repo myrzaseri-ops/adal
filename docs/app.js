@@ -103,7 +103,7 @@ function bindTasks(){
  updateDefense();
  $("#analyzeCode")?.addEventListener("click",()=>{
   const source=code.value||"",lines=source.split(/\r?\n/),trimmed=lines.map(x=>x.trim()).filter(Boolean);
-  const out=[],selectedLanguage=lang.value;
+  const out=[];
   const commentFree=source
    .replace(/\/\*[\s\S]*?\*\//g," ")
    .replace(/(^|\s)\/\/.*$/gm,"$1")
