@@ -145,7 +145,7 @@ function bindTasks(){
     runPanel.replaceChildren();const title=document.createElement("p");title.textContent="Жергілікті алдын ала көрініс — код сыртқы сервиске жіберілген жоқ.";runPanel.append(title,frame);frame.srcdoc=html;
    }else{
     if(!$("#runConsent")?.checked)throw new Error("Компиляциялау үшін кодты Wandbox сервисіне жіберуге келісу қажет.");
-    const result=await api("/api/adal/execute",{method:"POST",body:JSON.stringify({language:selectedLanguage,code:source,stdin:input})});
+    const result=await api("/api/adal/execute",{method:"POST",body:JSON.stringify({language:selectedLanguage,code:source,stdin:input,consent:true})});
     const normalize=v=>String(v??"").replace(/\\r\\n/g,"\\n").trim();
     const passed=expected.trim()?normalize(result.stdout)===normalize(expected):null;
     latestRunResult={provider:"Wandbox",language:result.language,compiler:result.compiler,version:result.version,exitCode:result.exitCode,stdout:result.stdout,stderr:result.stderr,compileOutput:result.compileOutput,compileError:result.compileError,signal:result.signal,expected:expected.trim(),passed,executedAt:new Date().toISOString()};
