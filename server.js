@@ -134,6 +134,9 @@ app.post('/api/tasks', auth, teacherOnly, async (req, res) => {
     const { title, description, language='python', dueAt=null, kind='practice', courseId=null, points=100, topic='' } = req.body;
     if (!title || !description) return res.status(400).json({ error: 'Тапсырма атауы мен сипаттамасын енгізіңіз.' });
     if (!['practice','homework','quiz','project'].includes(kind)) return res.status(400).json({error:'Тапсырма түрі қате.'});
+    if (!courseId) return res.status(400).json({error:'Тапсырманы тиісті курсқа байланыстырыңыз.'});
+    const course = await pool.query('SELECT id FROM courses WHERE id=$1 AND created_by=$2',[courseId,req.user.id]);
+    if (!course.rowCount) return res.status(400).json({error:'Таңдалған курс табылмады немесе сізге тиесілі емес.'});
     const q = await pool.query(
       'INSERT INTO tasks(title,description,language,created_by,due_at,kind,course_id,points,topic) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *',
       [title,description,language,req.user.id,dueAt,kind,courseId,Math.max(1,Math.min(100,Number(points)||100)),topic]
