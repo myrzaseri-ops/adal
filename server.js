@@ -124,7 +124,7 @@ app.post('/api/tasks', auth, teacherOnly, async (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ error: 'Тапсырма сақталмады.' }); }
 });
 
-app.post('/api/submissions', auth, async (req, res) => {
+app.post('/api/submissions', auth, async (req, res) => {\n  if (req.user.role !== 'student') return res.status(403).json({ error: 'Жұмысты тек оқушы жібере алады.' });
   try {
     const { taskId, language, code='', explanation='', defenseAnswer='', status='draft' } = req.body;
     if (!taskId || !language || !['draft','submitted'].includes(status))
