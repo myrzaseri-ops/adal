@@ -45,6 +45,10 @@ const teacherOnly = (req, res, next) => req.user.role === 'teacher'
 app.get('/api/health', (req, res) => res.json({ ok: true, service: 'ADAL API' }));
 
 let runtimeCache=null,runtimeCacheUntil=0;
+function chooseWandboxCompiler(list,language){
+ const candidates=list.filter(x=>String(x.language||'').toLowerCase()===language.toLowerCase());
+ return candidates.find(x=>!/(head|nightly|beta|rc)/i.test(String(x.name||'')+' '+String(x.version||'')))||candidates[0]||null;
+}
 app.get('/api/adal/runtimes', async (req,res)=>{
  try{
   if(runtimeCache&&Date.now()<runtimeCacheUntil)return res.json({runtimes:runtimeCache,provider:'Wandbox'});
@@ -53,8 +57,8 @@ app.get('/api/adal/runtimes', async (req,res)=>{
   const list=await response.json();
   const allowed=['Python','C','C++','Java','JavaScript','TypeScript','C#'];
   const available=allowed.map(language=>{
-   const matches=list.filter(x=>String(x.language||'').toLowerCase()===language.toLowerCase());
-   return {language,available:matches.length>0,compiler:matches[0]?.name||null,version:matches[0]?.version||null};
+   const compiler=chooseWandboxCompiler(list,language);
+   return {language,available:!!compiler,compiler:compiler?.name||null,version:compiler?.version||null};
   });
   runtimeCache=available;runtimeCacheUntil=Date.now()+5*60*1000;
   res.set('Cache-Control','public, max-age=300');
@@ -74,7 +78,7 @@ app.post('/api/adal/execute',auth,executeCodeLimit,async(req,res)=>{
   const listResponse=await fetch('https://wandbox.org/api/list.json',{signal:AbortSignal.timeout(12000)});
   if(!listResponse.ok)throw new Error('Компиляторлар тізімі қолжетімсіз.');
   const list=await listResponse.json();
-  const compiler=list.find(x=>String(x.language||'').toLowerCase()===language.toLowerCase());
+  const compiler=chooseWandboxCompiler(list,language);
   if(!compiler)return res.status(422).json({error:language+' тілі қазіргі компиляторлар тізімінде жоқ.'});
   const runResponse=await fetch('https://wandbox.org/api/compile.json',{
    method:'POST',headers:{'Content-Type':'application/json'},
