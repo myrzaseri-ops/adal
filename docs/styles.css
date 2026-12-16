@@ -54,3 +54,13 @@
 .grade-form label{display:grid;gap:6px;color:#6b7a71;font-size:9px;font-weight:700}.grade-form .field{width:100%}
 @media(max-width:1050px){.proof-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.home-lower{grid-template-columns:1fr}.adal-hero{padding:24px}.adal-hero .welcome-art{display:none}.grade-form{grid-template-columns:1fr}.teacher-submission-head{flex-direction:column}.home-section-title h2{font-size:18px}}
+
+
+.integrity-form,.defense-question-box{display:grid;gap:8px;margin-top:16px;padding:15px;background:#f7faf8;border:1px solid var(--line);border-radius:9px}
+.integrity-form label,.defense-question-box label{font-size:10px;font-weight:800;color:#53645a}
+.integrity-form .field,.defense-question-box .field{width:100%}
+.defense-question-box h3{font:800 12px Manrope;margin:0}
+.defense-question-box ol{padding-left:20px;margin:2px 0 8px}
+.defense-question-box li{font-size:10px;line-height:1.6;color:#68786e;padding:3px 0}
+.task-detail .answer-area>label{display:block;margin:14px 0 7px;font-size:10px;font-weight:800;color:#53645a}
+.task-detail .explain{min-height:78px;width:100%;resize:vertical}
