@@ -10,6 +10,8 @@ const jwt = require('jsonwebtoken');
 const { Pool } = require('pg');
 
 const app = express();
+// Render terminates HTTPS at its proxy; trust the platform proxy for rate-limit client IPs.
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3000;
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
