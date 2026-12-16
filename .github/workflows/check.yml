@@ -25,5 +25,9 @@ jobs:
       - name: Smoke test deployed ADAL API and compiler list
         run: |
           curl --fail --silent --show-error --retry 6 --retry-delay 5 --retry-connrefused https://adal-3767.onrender.com/api/health
+          curl --fail --silent --show-error --retry 3 --retry-delay 5 --retry-connrefused https://adal-3767.onrender.com/ -o /tmp/adal-home.html
+          grep -q 'id="teacherSetupForm"' /tmp/adal-home.html
+          curl --fail --silent --show-error https://adal-3767.onrender.com/app.js -o /tmp/adal-app.js
+          grep -q 'runTask' /tmp/adal-app.js
           curl --fail --silent --show-error --retry 3 --retry-delay 5 --retry-connrefused https://adal-3767.onrender.com/api/adal/runtimes -o /tmp/adal-runtimes.json
           node -e "const x=require('/tmp/adal-runtimes.json'); if(!x.runtimes.some(r=>r.language==='Python'&&r.available)) process.exit(1); console.log('Wandbox runtime metadata OK')"
