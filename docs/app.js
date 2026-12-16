@@ -147,20 +147,27 @@ async function bindTeacher(){
  if(!currentUser||currentUser.role!=="teacher")return;
  const root=$("#teacherResults");if(!root)return;
  try{
-  const data=await api("/api/submissions");
-  const rows=data.submissions||[];
-  if(!rows.length){root.innerHTML='<section class="panel empty-state"><h3>Әзірге тапсырылған жұмыс жоқ</h3><p>Мұғалім жасаған тапсырмаларға оқушылар жұмыс жібергенде осында көрінеді.</p></section>';return}
+  const data=await api("/api/adal/work"),rows=data.submissions||[];
+  if(!rows.length){root.innerHTML='<section class="panel empty-state"><h3>Әзірге тапсырылған жұмыс жоқ</h3><p>Оқушылар бағдарламалау тапсырмаларын серверге жібергенде осы панельде көрінеді.</p></section>';return}
   root.innerHTML=rows.map(x=>{
-   const code=String(x.code||"");const same=rows.filter(y=>y.id!==x.id&&y.code&&code&&y.code.trim()===code.trim()).length;
+   const matches=Array.isArray(x.similarityMatches)?x.similarityMatches:[];
+   const similarity=matches.length?matches.map(m=>esc(m.studentName)+": "+m.score+"%"+(m.exact?" · дәл сәйкестік":"")).join("; "):"Елеулі ұқсастық табылмады";
+   const aiLabels={no:"Қолданбадым",idea:"Идея/түсіндіру",debug:"Қате түзету",code:"AI код ұсынды/құрды",other:"Басқа"};
    return '<article class="submission-card teacher-submission"><div class="teacher-submission-head"><div><div class="eyebrow">'+esc(x.language||"Тіл көрсетілмеген")+' · '+esc(x.status||"")+'</div><h3>'+esc(x.task_title||"Тапсырма")+'</h3><p class="muted">Оқушы: <b>'+esc(x.student_name||"")+'</b> · Жаңартылды: '+esc(x.updated_at||"")+'</p></div><span class="tag '+(x.grade!==null?"done":"warn")+'">'+(x.grade!==null?esc(x.grade)+"/100":"Баға қойылмаған")+'</span></div>'+
-   '<details><summary>Код пен түсіндірмені ашу</summary><pre>'+esc(code)+'</pre><p>'+esc(x.explanation||"Түсіндірме берілмеген")+'</p><p>'+esc(x.defense_answer||"Қорғау жауабы жоқ")+'</p></details>'+
-   '<div class="evidence-line"><span>Дәлме-дәл код сәйкестігі: '+(same?"осы тізімде "+same+" жұмыс":"табылмады")+'</span><span>AI туралы қорытынды: дерек жеткіліксіз</span></div>'+
+   '<details><summary>Код, түсіндірме және AI мәлімдемесі</summary><pre>'+esc(x.code||"")+'</pre><p><b>Шешу жолы:</b> '+esc(x.solution_notes||"Берілмеген")+'</p><p><b>Кодты түсіндіру:</b> '+esc(x.code_explanation||"Берілмеген")+'</p><p><b>AI мәлімдемесі:</b> '+esc(aiLabels[x.ai_use]||"Көрсетілмеген")+'</p><p>'+esc(x.ai_details||"Қосымша мәлімет жоқ")+'</p><p><b>Қорғау жауаптары:</b> '+esc(x.defense_answers||"Берілмеген")+'</p></details>'+
+   '<details class="version-history" data-version-id="'+esc(x.id)+'"><summary>Серверде сақталған код нұсқаларын көру</summary><div class="version-list"><p class="muted">Ашу үшін басыңыз.</p></div></details>'+
+   '<div class="evidence-line"><span>Ұқсастық: '+similarity+'</span><span>AI анықтау: автоматты қорытынды жасалмайды</span></div>'+
    '<div class="grade-form" data-id="'+esc(x.id)+'"><label>Мұғалімнің қорытынды бағасы<input class="field grade-value" type="number" min="0" max="100" value="'+(x.grade===null?"":Number(x.grade))+'" placeholder="0–100"></label><label>Кері байланыс<input class="field grade-feedback" value="'+esc(x.teacher_feedback||"")+'" placeholder="Нақты дәлелге сүйенген пікір"></label><button class="btn-green save-grade">Бағаны бекіту</button></div></article>';
   }).join("");
+  root.querySelectorAll(".version-history").forEach(box=>box.addEventListener("toggle",async()=>{
+   if(!box.open||box.dataset.loaded)return;
+   const target=box.querySelector(".version-list");
+   try{const v=await api("/api/adal/work/"+box.dataset.versionId+"/versions");const versions=v.versions||[];target.innerHTML=versions.length?versions.map((item,i)=>'<div class="version-item"><b>Нұсқа '+(versions.length-i)+'</b><small>'+esc(item.created_at)+'</small><pre>'+esc(item.code)+'</pre></div>').join(""):'<p>Серверде аралық нұсқа жоқ. Тек соңғы жіберілген код сақталған.</p>';box.dataset.loaded="1"}catch(e){target.textContent=e.message}
+  }));
   root.querySelectorAll(".save-grade").forEach(btn=>btn.addEventListener("click",async()=>{
    const form=btn.closest(".grade-form"),grade=Number(form.querySelector(".grade-value").value),feedback=form.querySelector(".grade-feedback").value;
    if(!Number.isFinite(grade)||grade<0||grade>100){notify("Баға 0–100 аралығында болсын");return}
-   btn.disabled=true;try{await api("/api/submissions/"+form.dataset.id+"/grade",{method:"PATCH",body:JSON.stringify({grade,feedback})});notify("Мұғалім бағасы сақталды");bindTeacher()}catch(e){notify(e.message)}finally{btn.disabled=false}
+   btn.disabled=true;try{await api("/api/adal/work/"+form.dataset.id+"/grade",{method:"PATCH",body:JSON.stringify({grade,feedback})});notify("Мұғалімнің қорытынды бағасы сақталды");bindTeacher()}catch(e){notify(e.message)}finally{btn.disabled=false}
   }));
  }catch(e){root.innerHTML='<section class="panel"><h3>Деректерді жүктеу мүмкін болмады</h3><p>'+esc(e.message)+'</p></section>'}
 }
