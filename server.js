@@ -277,6 +277,84 @@ app.get('/api/dashboard',auth,async(req,res)=>{
  }catch(e){console.error(e);res.status(500).json({error:'Көрсеткіштер алынбады.'});}
 });
 
+
+function codeSimilarity(a,b){
+ const norm=s=>String(s||"").replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|#[^\n]*/g," ").replace(/\s+/g," ").trim();
+ const x=norm(a),y=norm(b);
+ if(!x||!y)return 0;
+ if(x===y)return 1;
+ const tokens=s=>new Set(s.match(/[A-Za-z_$][\w$]*|\d+(?:\.\d+)?|[^\s]/g)||[]);
+ const A=tokens(x),B=tokens(y);let same=0;for(const t of A)if(B.has(t))same++;
+ return same/(A.size+B.size-same||1);
+}
+app.post('/api/adal/work',auth,async(req,res)=>{
+ if(req.user.role!=='student')return res.status(403).json({error:'Жұмысты тек оқушы тапсыра алады.'});
+ try{
+  const {taskKey,taskTitle,language,level='',code,solutionNotes='',codeExplanation='',aiUse='no',aiDetails='',defenseAnswers='',versions=[]}=req.body;
+  if(!taskKey||!taskTitle||!language||!String(code||'').trim())return res.status(400).json({error:'Тапсырма, тіл және код міндетті.'});
+  if(String(code).length>50000||String(solutionNotes).length>12000||String(codeExplanation).length>12000||String(defenseAnswers).length>20000)return res.status(413).json({error:'Жіберілген мәтін көлемі тым үлкен.'});
+  if(!['no','idea','debug','code','other'].includes(aiUse))return res.status(400).json({error:'AI қолдану мәлімдемесі жарамсыз.'});
+  const q=await pool.query(`INSERT INTO adal_work_submissions
+   (student_id,task_key,task_title,language,level,code,solution_notes,code_explanation,ai_use,ai_details,defense_answers,status,updated_at)
+   VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'submitted',NOW())
+   ON CONFLICT(student_id,task_key) DO UPDATE SET task_title=EXCLUDED.task_title,language=EXCLUDED.language,level=EXCLUDED.level,
+   code=EXCLUDED.code,solution_notes=EXCLUDED.solution_notes,code_explanation=EXCLUDED.code_explanation,
+   ai_use=EXCLUDED.ai_use,ai_details=EXCLUDED.ai_details,defense_answers=EXCLUDED.defense_answers,status='submitted',updated_at=NOW()
+   RETURNING *`,
+   [req.user.id,String(taskKey).slice(0,160),String(taskTitle).slice(0,200),String(language).slice(0,30),String(level).slice(0,30),String(code),String(solutionNotes),String(codeExplanation),aiUse,String(aiDetails),String(defenseAnswers)]);
+  const submission=q.rows[0];
+  const candidates=Array.isArray(versions)?versions.slice(-20):[];
+  for(const v of candidates){
+   const versionCode=String(v?.code||'');
+   if(!versionCode||versionCode.length>50000)continue;
+   const latest=await pool.query('SELECT code FROM adal_work_versions WHERE submission_id=$1 ORDER BY created_at DESC,id DESC LIMIT 1',[submission.id]);
+   if(!latest.rowCount||latest.rows[0].code!==versionCode)await pool.query('INSERT INTO adal_work_versions(submission_id,code) VALUES($1,$2)',[submission.id,versionCode]);
+  }
+  const latest=await pool.query('SELECT code FROM adal_work_versions WHERE submission_id=$1 ORDER BY created_at DESC,id DESC LIMIT 1',[submission.id]);
+  if(!latest.rowCount||latest.rows[0].code!==String(code))await pool.query('INSERT INTO adal_work_versions(submission_id,code) VALUES($1,$2)',[submission.id,String(code)]);
+  res.status(201).json({submission,message:'Жұмыс серверге сақталды. Бұл автоматты баға емес.'});
+ }catch(e){console.error(e);res.status(500).json({error:'Жұмысты серверге сақтау мүмкін болмады.'});}
+});
+app.get('/api/adal/work',auth,async(req,res)=>{
+ try{
+  const q=req.user.role==='teacher'
+   ?await pool.query(`SELECT w.*,u.full_name AS student_name FROM adal_work_submissions w JOIN users u ON u.id=w.student_id ORDER BY w.updated_at DESC`)
+   :await pool.query('SELECT * FROM adal_work_submissions WHERE student_id=$1 ORDER BY updated_at DESC',[req.user.id]);
+  const rows=q.rows;
+  if(req.user.role==='teacher'){
+   for(const row of rows){
+    row.similarityMatches=[];
+    for(const other of rows){
+     if(other.id===row.id||other.task_key!==row.task_key||other.language!==row.language)continue;
+     const score=codeSimilarity(row.code,other.code);
+     if(score>=0.4)row.similarityMatches.push({submissionId:other.id,studentName:other.student_name,score:Number((score*100).toFixed(1)),exact:score===1});
+    }
+    row.similarityMatches.sort((a,b)=>b.score-a.score);
+   }
+  }
+  res.json({submissions:rows});
+ }catch(e){console.error(e);res.status(500).json({error:'ADAL жұмыстарын алу мүмкін болмады.'});}
+});
+app.get('/api/adal/work/:id/versions',auth,async(req,res)=>{
+ try{
+  const own=await pool.query('SELECT id FROM adal_work_submissions WHERE id=$1 AND ($2=true OR student_id=$3)',[req.params.id,req.user.role==='teacher',req.user.id]);
+  if(!own.rowCount)return res.status(404).json({error:'Жұмыс табылмады.'});
+  const q=await pool.query('SELECT id,code,created_at FROM adal_work_versions WHERE submission_id=$1 ORDER BY created_at DESC,id DESC',[req.params.id]);
+  res.json({versions:q.rows});
+ }catch(e){console.error(e);res.status(500).json({error:'Код нұсқалары алынбады.'});}
+});
+app.patch('/api/adal/work/:id/grade',auth,teacherOnly,async(req,res)=>{
+ try{
+  const grade=Number(req.body.grade),feedback=String(req.body.feedback||'');
+  const rubric=req.body.rubric&&typeof req.body.rubric==='object'?req.body.rubric:{};
+  if(!Number.isFinite(grade)||grade<0||grade>100)return res.status(400).json({error:'Баға 0 мен 100 аралығында болуы керек.'});
+  const q=await pool.query(`UPDATE adal_work_submissions SET grade=$1,teacher_feedback=$2,rubric=$3::jsonb,status='graded',updated_at=NOW()
+   WHERE id=$4 RETURNING *`,[grade,feedback,JSON.stringify(rubric),req.params.id]);
+  if(!q.rowCount)return res.status(404).json({error:'Бағаланатын жұмыс табылмады.'});
+  res.json({submission:q.rows[0]});
+ }catch(e){console.error(e);res.status(500).json({error:'Қорытынды баға сақталмады.'});}
+});
+
 app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 async function start() {
   try {
