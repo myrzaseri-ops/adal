@@ -86,3 +86,36 @@ CREATE TABLE IF NOT EXISTS announcements (
 CREATE INDEX IF NOT EXISTS idx_lessons_course ON lessons(course_id,position);
 CREATE INDEX IF NOT EXISTS idx_enrollments_student ON course_enrollments(student_id);
 CREATE INDEX IF NOT EXISTS idx_tasks_kind ON tasks(kind);
+
+
+-- ADAL standalone programming assessment submissions (independent of courses)
+CREATE TABLE IF NOT EXISTS adal_work_submissions (
+ id BIGSERIAL PRIMARY KEY,
+ student_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ task_key VARCHAR(160) NOT NULL,
+ task_title VARCHAR(200) NOT NULL,
+ language VARCHAR(30) NOT NULL,
+ level VARCHAR(30) NOT NULL DEFAULT '',
+ code TEXT NOT NULL,
+ solution_notes TEXT NOT NULL DEFAULT '',
+ code_explanation TEXT NOT NULL DEFAULT '',
+ ai_use VARCHAR(30) NOT NULL DEFAULT 'no',
+ ai_details TEXT NOT NULL DEFAULT '',
+ defense_answers TEXT NOT NULL DEFAULT '',
+ grade NUMERIC(5,2) CHECK (grade >= 0 AND grade <= 100),
+ teacher_feedback TEXT,
+ rubric JSONB NOT NULL DEFAULT '{}'::jsonb,
+ status VARCHAR(20) NOT NULL DEFAULT 'submitted' CHECK (status IN ('submitted','graded')),
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ UNIQUE(student_id,task_key)
+);
+CREATE TABLE IF NOT EXISTS adal_work_versions (
+ id BIGSERIAL PRIMARY KEY,
+ submission_id BIGINT NOT NULL REFERENCES adal_work_submissions(id) ON DELETE CASCADE,
+ code TEXT NOT NULL,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_adal_work_student ON adal_work_submissions(student_id);
+CREATE INDEX IF NOT EXISTS idx_adal_work_task ON adal_work_submissions(task_key,language);
+CREATE INDEX IF NOT EXISTS idx_adal_work_versions ON adal_work_versions(submission_id,created_at DESC);
