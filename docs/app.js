@@ -40,7 +40,7 @@ function openAuth(mode="login"){
  $("#authSubmit").textContent=mode==="register"?"Тіркелу":"Кіру";
  $("#authFullNameWrap").hidden=mode!=="register";$("#authFullName").required=mode==="register";
  $("#authSwitch").textContent=mode==="register"?"Аккаунтым бар — кіру":"Аккаунтым жоқ — тіркелу";
- $("#authForm").dataset.mode=mode;$("#authError").textContent="";
+ $("#authForm").dataset.mode=mode;$("#authError").textContent="";$("#authForm").hidden=false;$("#authSwitch").hidden=false;$("#teacherSetupToggle").hidden=false;$("#teacherSetupForm").hidden=true;
 }
 function closeAuth(){$("#authModal").hidden=true}
 async function restoreSession(){
@@ -270,6 +270,20 @@ function render(){
 }
 $("#authClose").addEventListener("click",closeAuth);
 $("#authSwitch").addEventListener("click",()=>openAuth($("#authForm").dataset.mode==="register"?"login":"register"));
+$("#teacherSetupToggle").addEventListener("click",()=>{$("#authForm").hidden=true;$("#authSwitch").hidden=true;$("#teacherSetupToggle").hidden=true;$("#teacherSetupForm").hidden=false;$("#authTitle").textContent="Мұғалім аккаунтын орнату";$("#teacherSetupError").textContent=""});
+$("#teacherSetupBack").addEventListener("click",()=>openAuth("login"));
+$("#teacherSetupForm").addEventListener("submit",async e=>{
+ e.preventDefault();const setupKey=$("#teacherSetupKey").value,fullName=$("#teacherSetupName").value.trim(),email=$("#teacherSetupEmail").value.trim(),password=$("#teacherSetupPassword").value;
+ $("#teacherSetupSubmit").disabled=true;$("#teacherSetupError").textContent="Аккаунт құрылуда…";
+ try{
+  const response=await fetch(API_BASE+"/api/admin/bootstrap-teacher",{method:"POST",headers:{"Content-Type":"application/json","x-setup-key":setupKey},body:JSON.stringify({fullName,email,password})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||"Мұғалім аккаунтын құру мүмкін болмады.");
+  const login=await api("/api/auth/login",{method:"POST",body:JSON.stringify({email,password})});
+  setSession(login.token,login.user);closeAuth();notify("Мұғалім аккаунты құрылды. Қош келдіңіз!");
+ }catch(error){$("#teacherSetupError").textContent=error.message}
+ finally{$("#teacherSetupSubmit").disabled=false}
+});
 $("#authModal").addEventListener("click",e=>{if(e.target.id==="authModal")closeAuth()});
 $("#authForm").addEventListener("submit",async e=>{
  e.preventDefault();const mode=$("#authForm").dataset.mode;
